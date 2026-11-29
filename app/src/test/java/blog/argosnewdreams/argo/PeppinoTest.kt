@@ -112,6 +112,22 @@ class PeppinoTest {
     }
 
     @Test
+    fun `la memoria del dialogo resta dopo un'estrazione fallita`() {
+        val r = regia(emptyList())
+        r.avviaDialogoLibero()
+        r.ascolta("Nuovo lead Mario Rossi della Rossi Srl")
+        r.risposta("Segnato.")
+        r.ascolta("Opportunità da venticinquemila euro")
+        val conUltimo = r.istruzioniConMemoria()
+        val senzaUltimo = r.istruzioniConMemoria(escludiUltimo = true)
+        assertTrue(conUltimo.contains("Io: Nuovo lead Mario Rossi della Rossi Srl\nPeppino: Segnato.\nIo: Opportunità"))
+        assertFalse(senzaUltimo.contains("venticinquemila"))
+        assertEquals("Non ho trovato niente da mettere nel CRM. Dimmelo in un altro modo?", r.leggiEstrazione("[]"))
+        assertTrue(r.istruzioniConMemoria().contains("Rossi Srl"))
+        assertTrue(r.dialogoAperto)
+    }
+
+    @Test
     fun `no alla conferma torna al dialogo senza azioni`() {
         val r = regia(emptyList())
         r.avviaDialogoLibero()

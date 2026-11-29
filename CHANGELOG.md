@@ -3,6 +3,20 @@
 Tutte le modifiche rilevanti di Argo per Android.
 Versioni: `versionName` (semver) + build `AAAAMMGG.HHMM` (ora di Roma).
 
+## [0.4.1] · build (al prossimo invio)
+
+Peppino ti lascia finire e non perde il filo.
+
+### Corretto
+- **Ti lascia finire**: con Peppino la pausa che chiude il tuo turno passa da 0,9 a 1,8 secondi, così puoi dettare in più frasi senza che parta a rispondere a metà.
+- **Risposte brevissime**: Peppino risponde con una frase («Segnato.», «Segnato, altro?»), non ripete e non riassume quello che hai detto; chiede al massimo un dato che manca.
+- **Non perde il filo**: a ogni frase Peppino riparte con il riassunto di tutto il dialogo, così non sfora la memoria del modello (2048 token) e non ti richiede azienda o nome già detti. Anche se alla fine non capisce le azioni, quello che hai dettato resta: lo ridici in un altro modo e riprova «metti in coda».
+- **Estrazione più leggera**: il testo dato al modello per ricavare le azioni è più corto, per stare nella memoria anche dopo una dettatura lunga.
+
+### Da provare
+- La traccia Rossi/Bottero: detta le quattro frasi con calma, anche con pause brevi; Peppino deve rispondere solo a fine frase e con poche parole
+- Di' «metti in coda»: se risponde «non ho trovato niente», ripeti solo l'opportunità e riprova, senza ricominciare
+
 ## [0.4.0] · build (al prossimo invio)
 
 Argo Live e Peppino arrivano su Android: parli con Argo a voce, tutto sul telefono, e detti a Peppino le azioni per il CRM.

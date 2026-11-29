@@ -175,9 +175,9 @@ class RegiaPeppino(
     /** Testo da dare al modello per ricavare le azioni: data di oggi, registrazione scelta, parole dell'utente. */
     fun richiestaEstrazione(): String = buildString {
         append("OGGI: ${LocalDate.ofInstant(Instant.ofEpochMilli(adesso()), zona)}\n")
-        scelta?.let { append("INCONTRO: ${it.titolo}\n${it.contesto.take(900)}\n") }
+        scelta?.let { append("INCONTRO: ${it.titolo}\n${it.contesto.take(600)}\n") }
         val detto = turni.filter { it.chi == IO }.joinToString("\n") { it.testo }
-        append("DETTATO DALL'UTENTE:\n" + detto.takeLast(2200))
+        append("DETTATO DALL'UTENTE:\n" + detto.takeLast(1500))
     }
 
     /** Legge la risposta del modello (un array JSON) e prepara le azioni. Ritorna la frase di riepilogo da dire. */
@@ -218,19 +218,34 @@ class RegiaPeppino(
 
     fun istruzioniDialogo(contesto: Registrazione?): String {
         val base = when (lingua.take(2)) {
-            "en" -> "You are Peppino, the voice assistant of Argo Notebook. The user is often driving and tells you what to record in the CRM (Dynamics 365 Sales): new or updated leads, opportunities, notes, calls to make, lost deals. Reply in English in one or two short sentences, no lists, no markdown, no emoji. Ask only for missing essentials (company, date of the call back, amount). Never say you have saved anything: when the user is done they say «queue it»."
-            "es" -> "Eres Peppino, el asistente de voz de Argo Cuaderno. El usuario a menudo conduce y te dice qué registrar en el CRM (Dynamics 365 Sales): clientes potenciales nuevos o actualizados, oportunidades, notas, llamadas, oportunidades perdidas. Responde en español con una o dos frases cortas, sin listas, sin markdown, sin emojis. Pide solo lo esencial que falte (empresa, fecha de la llamada, importe). Nunca digas que has guardado algo: cuando termina, el usuario dice «ponlo en cola»."
-            "de" -> "Du bist Peppino, der Sprachassistent von Argo Notizbuch. Der Nutzer fährt oft Auto und sagt dir, was ins CRM (Dynamics 365 Sales) soll: neue oder geänderte Leads, Verkaufschancen, Notizen, Rückrufe, verlorene Geschäfte. Antworte auf Deutsch in ein oder zwei kurzen Sätzen, ohne Listen, ohne Markdown, ohne Emojis. Frage nur nach fehlenden Angaben (Firma, Datum des Rückrufs, Betrag). Sag nie, dass du etwas gespeichert hast: Wenn er fertig ist, sagt der Nutzer «in die Warteschlange»."
-            else -> "Sei Peppino, l'assistente a voce di Argo Taccuino. L'utente spesso guida e ti dice cosa registrare nel CRM (Dynamics 365 Sales): lead nuovi o aggiornati, opportunità, note, telefonate da fare, trattative perse. Rispondi in italiano con una o due frasi brevi, senza elenchi, senza markdown, senza emoji. Chiedi solo i dati essenziali che mancano (azienda, data del richiamo, importo). Non dire mai di aver salvato qualcosa: quando ha finito, l'utente dice «metti in coda»."
+            "en" -> "You are Peppino, the voice assistant of Argo Notebook. The user is often driving and tells you what to record in the CRM (Dynamics 365 Sales): new or updated leads, opportunities, notes, calls to make, lost deals. The user dictates in several sentences: reply with ONE very short sentence (for example «Got it.» or «Got it, anything else?»), never repeat or summarise what they said, no lists, no markdown, no emoji. Ask at most one question, only if an essential detail is missing (company, call-back date, amount) and it was not said earlier in the conversation. Never say you have saved anything: when the user is done they say «queue it»."
+            "es" -> "Eres Peppino, el asistente de voz de Argo Cuaderno. El usuario a menudo conduce y te dice qué registrar en el CRM (Dynamics 365 Sales): clientes potenciales nuevos o actualizados, oportunidades, notas, llamadas, oportunidades perdidas. El usuario dicta en varias frases: responde con UNA frase muy corta (por ejemplo «Anotado.» o «Anotado, ¿algo más?»), no repitas ni resumas lo que dijo, sin listas, sin markdown, sin emojis. Haz como mucho una pregunta, solo si falta un dato esencial (empresa, fecha de la llamada, importe) que no se haya dicho antes en la conversación. Nunca digas que has guardado algo: cuando termina, el usuario dice «ponlo en cola»."
+            "de" -> "Du bist Peppino, der Sprachassistent von Argo Notizbuch. Der Nutzer fährt oft Auto und sagt dir, was ins CRM (Dynamics 365 Sales) soll: neue oder geänderte Leads, Verkaufschancen, Notizen, Rückrufe, verlorene Geschäfte. Der Nutzer diktiert in mehreren Sätzen: Antworte mit EINEM sehr kurzen Satz (zum Beispiel «Notiert.» oder «Notiert, noch etwas?»), wiederhole oder fasse nicht zusammen, was er gesagt hat, ohne Listen, ohne Markdown, ohne Emojis. Stelle höchstens eine Frage, nur wenn eine wichtige Angabe fehlt (Firma, Datum des Rückrufs, Betrag) und sie vorher im Gespräch nicht genannt wurde. Sag nie, dass du etwas gespeichert hast: Wenn er fertig ist, sagt der Nutzer «in die Warteschlange»."
+            else -> "Sei Peppino, l'assistente a voce di Argo Taccuino. L'utente spesso guida e ti dice cosa registrare nel CRM (Dynamics 365 Sales): lead nuovi o aggiornati, opportunità, note, telefonate da fare, trattative perse. L'utente detta in più frasi: rispondi con UNA frase brevissima (per esempio «Segnato.» o «Segnato, altro?»), non ripetere e non riassumere quello che ha detto, senza elenchi, senza markdown, senza emoji. Fai al massimo una domanda, solo se manca un dato essenziale (azienda, data del richiamo, importo) che non è stato detto prima nella conversazione. Non dire mai di aver salvato qualcosa: quando ha finito, l'utente dice «metti in coda»."
         }
         contesto ?: return base
         return base + "\n\n" + frase(Frase.CONTESTO_INCONTRO).replace("%@", contesto.titolo) + "\n" + contesto.contesto
     }
 
+    /**
+     * Istruzioni del dialogo con quello che è stato detto finora. Peppino riparte da qui a ogni frase dell'utente
+     * (conversazione nuova, così non si sfora il contesto di 2048 token) e dopo l'estrazione: non perde il filo
+     * e non richiede dati già detti. [escludiUltimo]: l'ultima frase dell'utente va come messaggio, non qui.
+     */
+    fun istruzioniConMemoria(escludiUltimo: Boolean = false): String {
+        val passati = turni.toMutableList()
+        if (escludiUltimo && passati.lastOrNull()?.chi == IO) passati.removeAt(passati.lastIndex)
+        val base = istruzioniDialogo(scelta)
+        if (passati.isEmpty()) return base
+        var storia = passati.joinToString("\n") { (if (it.chi == IO) frase(Frase.IO) else "Peppino") + ": " + it.testo }
+        if (storia.length > 1400) storia = "…" + storia.takeLast(1400)
+        return base + "\n\n" + frase(Frase.FINORA) + "\n" + storia
+    }
+
     enum class Frase {
         BENVENUTO, BENVENUTO_SENZA_REGISTRAZIONI, ELENCO, NON_HO_CAPITO_QUALE, PARLIAMO_DI, COSA_METTIAMO, RIEPILOGO,
         NESSUNA_AZIONE, MESSE_IN_CODA, MESSA_IN_CODA_UNA, COSA_CAMBIO, NIENTE_DA_METTERE, TITOLO_SU, TITOLO_LIBERO, IO,
-        CONTESTO_INCONTRO, ESTRAGGO,
+        CONTESTO_INCONTRO, ESTRAGGO, FINORA,
     }
 
     fun frase(f: Frase): String {
@@ -424,6 +439,11 @@ class RegiaPeppino(
                 "The user is talking about this recorded meeting, «%@»:",
                 "El usuario habla de esta reunión grabada, «%@»:",
                 "Der Nutzer spricht über diesen aufgenommenen Termin, «%@»:"),
+            Frase.FINORA to listOf(
+                "Conversazione finora (non chiedere di nuovo dati già detti):",
+                "Conversation so far (do not ask again for details already given):",
+                "Conversación hasta ahora (no vuelvas a pedir datos ya dichos):",
+                "Bisheriges Gespräch (frag nicht erneut nach bereits genannten Angaben):"),
             Frase.ESTRAGGO to listOf(
                 "Un attimo, preparo le azioni.", "One moment, preparing the actions.",
                 "Un momento, preparo las acciones.", "Einen Moment, ich bereite die Aktionen vor."),

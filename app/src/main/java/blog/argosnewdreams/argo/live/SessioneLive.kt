@@ -224,13 +224,15 @@ class SessioneLive(
     }
 
     private suspend fun ascolta(coda: Channel<FloatArray>, riconoscitore: OfflineRecognizer) {
+        // Con Peppino si detta in più frasi: la pausa che chiude il turno è più lunga, così non parla sopra
+        val pausa = if (_peppino.value) PAUSA_FINE_TURNO_PEPPINO else PAUSA_FINE_TURNO
         val vad = Vad(
             context.assets,
             VadModelConfig().apply {
                 sileroVadModelConfig = SileroVadModelConfig().apply {
                     model = "silero_vad.onnx"
                     threshold = 0.5f
-                    minSilenceDuration = PAUSA_FINE_TURNO
+                    minSilenceDuration = pausa
                     minSpeechDuration = 0.25f
                     windowSize = CanaleAudioLive.FINESTRA
                     maxSpeechDuration = 25f
@@ -344,7 +346,7 @@ class SessioneLive(
         val regia = regia ?: return
         when (mossa) {
             is RegiaPeppino.Mossa.Di -> dici(mossa.testo, domanda)
-            is RegiaPeppino.Mossa.Modello -> rispondi(mossa.testo) { regia.risposta(it) }
+            is RegiaPeppino.Mossa.Modello -> rispondi(mossa.testo, regia.istruzioniConMemoria(escludiUltimo = true)) { regia.risposta(it) }
             is RegiaPeppino.Mossa.NuovoDialogo -> {
                 imposta(Fase.PENSO)
                 inCoda {
@@ -362,9 +364,9 @@ class SessioneLive(
                 generazioneFinita = false
                 inCoda {
                     try {
-                        val risposta = motore.completa(regia.richiestaEstrazione(), RegiaPeppino.ISTRUZIONI_ESTRAZIONE)
+                        val risposta = motore.completa(regia.richiestaEstrazione(), RegiaPeppino.ISTRUZIONI_ESTRAZIONE, massimo = 600)
                         val riepilogo = regia.leggiEstrazione(risposta)
-                        motore.nuovaConversazione(lingua, regia.istruzioniDialogo(regia.scelta), MAX_PEPPINO)
+                        motore.nuovaConversazione(lingua, regia.istruzioniConMemoria(), MAX_PEPPINO)
                         while (canale?.parla == true) delay(150)
                         dici(riepilogo)
                     } catch (e: Exception) {
@@ -401,7 +403,8 @@ class SessioneLive(
         }
     }
 
-    private fun rispondi(domanda: String, alTermine: ((String) -> Unit)? = null) {
+    /** [istruzioni]: con Peppino, conversazione nuova con la memoria del dialogo prima di rispondere. */
+    private fun rispondi(domanda: String, istruzioni: String? = null, alTermine: ((String) -> Unit)? = null) {
         val scambio = Scambio(domanda = domanda, risposta = "")
         _scambi.update { it + scambio }
         _misure.update { it.copy(primaParola = null, primaVoce = null) }
@@ -411,6 +414,7 @@ class SessioneLive(
             val divisore = DivisoreFrasi()
             val risposta = StringBuilder()
             try {
+                if (istruzioni != null) motore.nuovaConversazione(lingua, istruzioni, MAX_PEPPINO)
                 motore.rispondi(domanda, lingua).collect { pezzo ->
                     if (_misure.value.primaParola == null) _misure.update { it.copy(primaParola = secondiDa(fineTurno)) }
                     risposta.append(pezzo)
@@ -451,9 +455,11 @@ class SessioneLive(
         private const val TAG = "Argo"
         /** Pausa che chiude il turno (secondi), come su iPhone. */
         const val PAUSA_FINE_TURNO = 0.9f
+        /** Con Peppino si detta in più frasi: pausa più lunga prima che risponda. */
+        const val PAUSA_FINE_TURNO_PEPPINO = 1.8f
         /** Voce continua (finestre da 32 ms) che serve per interrompere Argo mentre parla: circa 0,8 secondi. */
         const val FINESTRE_INTERRUZIONE = 25
         /** Token delle risposte di Peppino: più corte di quelle di Argo. */
-        const val MAX_PEPPINO = 120
+        const val MAX_PEPPINO = 80
     }
 }
