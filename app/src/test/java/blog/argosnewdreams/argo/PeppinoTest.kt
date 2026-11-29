@@ -61,10 +61,12 @@ class PeppinoTest {
         val elenco = r.ascolta("Sì, grazie") as Mossa.Di
         assertTrue(elenco.testo, elenco.testo.startsWith("Le ultime: uno, Fiera Rossi, oggi alle 09:00; due, Bianchi Spa, ieri alle"))
         assertFalse(elenco.testo.contains("Neri"))
-        val scelta = r.ascolta("la seconda") as Mossa.NuovoDialogo
-        assertEquals("Va bene, parliamo di Bianchi Spa. Cosa mettiamo nel CRM?", scelta.poi)
+        assertTrue(r.ascolta("la seconda") is Mossa.Suggerisci)
         assertEquals("B", r.scelta?.id)
-        assertTrue(scelta.istruzioni.contains("«Bianchi Spa»"))
+        assertTrue(r.richiestaSuggerimenti().contains("INCONTRO: Bianchi Spa"))
+        // Nessun suggerimento: si passa al dialogo
+        assertEquals("Va bene, parliamo di Bianchi Spa. Cosa mettiamo nel CRM?", r.leggiSuggerimenti("[]"))
+        assertTrue(r.istruzioniDialogo(r.scelta).contains("«Bianchi Spa»"))
     }
 
     @Test
@@ -125,6 +127,75 @@ class PeppinoTest {
         assertEquals("Non ho trovato niente da mettere nel CRM. Dimmelo in un altro modo?", r.leggiEstrazione("[]"))
         assertTrue(r.istruzioniConMemoria().contains("Rossi Srl"))
         assertTrue(r.dialogoAperto)
+    }
+
+    private fun visita() = Incontro(
+        id = "V", creata = adesso - 3_600_000, titolo = "Visita Rossi Automazione", stato = StatoIncontro.COMPLETATO,
+        segmenti = listOf(
+            Segmento(0.0, 5.0, "Il percorso Frontier Firm ci interessa."),
+            Segmento(5.0, 9.0, "Mi dà un'idea dei costi?"),
+            Segmento(9.0, 15.0, "A voce siamo tra i venti e i trentamila euro, il numero preciso dopo i questionari."),
+            Segmento(15.0, 19.0, "Ci risentiamo tra due settimane per fare il punto."),
+        ),
+    )
+
+    @Test
+    fun `suggerimenti accettati, domanda sull'incontro e relazione allegata`() {
+        val r = regia(listOf(visita()))
+        r.ascolta("sì")
+        assertTrue(r.ascolta("la prima") is Mossa.Suggerisci)
+        val frase = r.leggiSuggerimenti(
+            """[{"tipo":"attivita.crea","riepilogo":"Telefonata a Rossi Automazione tra due settimane","azienda":"Rossi Automazione","tipo_attivita":"telefonata","scadenza":"2026-12-13"},
+               {"tipo":"opportunita.crea","riepilogo":"Opportunità Frontier Firm da 25.000 euro","azienda":"Rossi Automazione","valore_stimato":25000}]"""
+        )
+        assertTrue(frase, frase.startsWith("Dalla registrazione «Visita Rossi Automazione» ti suggerisco: Telefonata"))
+        assertTrue(r.ascolta("sì, tienile") is Mossa.NuovoDialogo)
+        assertEquals(2, r.accettate.size)
+
+        // Domanda sull'incontro: va al modello con i passaggi giusti, ma non all'estrazione
+        val mossa = r.ascolta("Non mi ricordo cosa gli ho detto sul costo")
+        assertTrue(mossa is Mossa.Modello)
+        val istruzioni = r.istruzioniConMemoria()
+        assertTrue(istruzioni, istruzioni.contains("tra i venti e i trentamila euro"))
+        assertTrue(istruzioni.contains("Telefonata a Rossi Automazione"))
+        assertTrue(r.dettatoVuoto)
+        assertFalse(r.richiestaEstrazione().contains("costo"))
+
+        // «Metti in coda» con sole azioni accettate; poi la relazione
+        assertTrue(r.ascolta("metti in coda") is Mossa.Estrai)
+        assertTrue(r.leggiEstrazione("[]").startsWith("Ho capito 2 azioni"))
+        val allega = r.ascolta("sì") as Mossa.Di
+        assertEquals("Allego anche la relazione dell'incontro nel CRM? Dimmi sì o no.", allega.testo)
+        val salva = r.ascolta("sì") as Mossa.Salva
+        assertTrue(salva.testo.startsWith("Fatto: 3 azioni in coda"))
+        val incontro = r.salva()
+        val relazione = incontro.azioniCRM.last()
+        assertEquals("relazione.allega", relazione.tipo)
+        assertEquals("Relazione incontro · Visita Rossi Automazione", relazione.campi["titolo"])
+        assertEquals("Rossi Automazione", relazione.destinatario["azienda"])
+        assertEquals("V", incontro.riferimentoPeppino)
+    }
+
+    @Test
+    fun `il dettato vince sul suggerimento dello stesso tipo`() {
+        val r = regia(listOf(visita()))
+        r.ascolta("sì"); r.ascolta("la prima")
+        r.leggiSuggerimenti("""[{"tipo":"opportunita.crea","riepilogo":"Opportunità 25.000","azienda":"Rossi Automazione","valore_stimato":25000}]""")
+        r.ascolta("sì")
+        r.ascolta("Opportunità per Rossi Automazione da trentamila euro")
+        r.leggiEstrazione("""[{"tipo":"opportunita.crea","riepilogo":"Opportunità 30.000","azienda":"Rossi Automazione","valore_stimato":30000}]""")
+        assertEquals(listOf("Opportunità 30.000"), r.proposte.map { it.riepilogo })
+        // No alla relazione: si salva senza
+        r.ascolta("sì")
+        r.ascolta("no")
+        assertTrue(r.salva().azioniCRM.none { it.tipo == "relazione.allega" })
+    }
+
+    @Test
+    fun `domande e non domande`() {
+        assertTrue(RegiaPeppino.domanda("Quando gli ho detto che partiamo?"))
+        assertTrue(RegiaPeppino.domanda("non mi ricordo il prezzo"))
+        assertFalse(RegiaPeppino.domanda("Nuovo lead Mario Rossi"))
     }
 
     @Test

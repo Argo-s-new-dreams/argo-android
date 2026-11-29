@@ -35,9 +35,9 @@ class RegiaPeppino(
     private val adesso: () -> Long = System::currentTimeMillis,
     private val zona: ZoneId = ZoneId.systemDefault(),
 ) {
-    enum class Passo { CHIEDE_REGISTRAZIONE, SCELTA_REGISTRAZIONE, DIALOGO, CONFERMA }
+    enum class Passo { CHIEDE_REGISTRAZIONE, SCELTA_REGISTRAZIONE, SUGGERIMENTI, DIALOGO, CONFERMA, ALLEGA }
 
-    data class Registrazione(val id: String, val titolo: String, val creata: Long, val contesto: String)
+    data class Registrazione(val id: String, val titolo: String, val creata: Long, val contesto: String, val trascrizione: String = "")
 
     data class Turno(val chi: String, val testo: String)
 
@@ -50,6 +50,8 @@ class RegiaPeppino(
         data class NuovoDialogo(val istruzioni: String, val poi: String, val domanda: String?) : Mossa
         /** Ricava le azioni con il modello. */
         data object Estrai : Mossa
+        /** Registrazione scelta: il modello propone azioni dal suo contenuto (poi [leggiSuggerimenti]). */
+        data class Suggerisci(val istruzioni: String) : Mossa
         /** Salva in coda, poi dice la frase. */
         data class Salva(val testo: String) : Mossa
     }
@@ -62,15 +64,23 @@ class RegiaPeppino(
         .filter { it.riferimentoPeppino == null && it.azioniCRM.isEmpty() && it.haTrascrizione }
         .sortedByDescending { it.creata }
         .take(30)
-        .map { Registrazione(it.id, it.titoloMostrato, it.creata, contesto(it)) }
+        .map { Registrazione(it.id, it.titoloMostrato, it.creata, contesto(it), it.segmenti.joinToString(" ") { s -> s.testo }) }
     private var pagina = 0
     val turni = mutableListOf<Turno>()
     var proposte: List<AzioneCRM> = emptyList()
         private set
+    /** Azioni suggerite da Peppino in base alla registrazione: in attesa di sì, poi accettate. */
+    var suggerite: List<AzioneCRM> = emptyList()
+        private set
+    var accettate: List<AzioneCRM> = emptyList()
+        private set
     private val inizio = adesso()
 
     /** Ci sono parole dell'utente non ancora messe in coda. */
-    val dialogoAperto: Boolean get() = turni.any { it.chi == IO } && passo != Passo.CONFERMA
+    val dialogoAperto: Boolean get() = (turni.any { it.chi == IO } || accettate.isNotEmpty()) && passo != Passo.CONFERMA && passo != Passo.ALLEGA
+
+    /** Niente di dettato da far leggere al modello: l'estrazione usa solo le azioni suggerite e accettate. */
+    val dettatoVuoto: Boolean get() = turni.none { it.chi == IO }
 
     /** Si parte senza registrazioni sul telefono: subito dettatura libera. */
     val partenzaLibera: Boolean get() = elenco.isEmpty()
@@ -107,28 +117,71 @@ class RegiaPeppino(
                 if (e(testo, NO)) return avviaDialogoLibero()
                 val trovata = sceglie(testo) ?: return Mossa.Di(frase(Frase.NON_HO_CAPITO_QUALE))
                 scelta = trovata
+                passo = Passo.SUGGERIMENTI
+                return Mossa.Suggerisci(ISTRUZIONI_SUGGERIMENTI)
+            }
+            Passo.SUGGERIMENTI -> {
                 passo = Passo.DIALOGO
-                return Mossa.NuovoDialogo(istruzioniDialogo(trovata), frase(Frase.PARLIAMO_DI).replace("%@", trovata.titolo), null)
+                val tiene = e(testo, SI)
+                if (tiene) accettate = accettate + suggerite
+                suggerite = emptyList()
+                if (tiene || e(testo, NO)) {
+                    return Mossa.NuovoDialogo(istruzioniConMemoria(), frase(if (tiene) Frase.TENUTE else Frase.COSA_METTIAMO), null)
+                }
+                // Né sì né no: sta già dettando (i suggerimenti non li tengo)
+                aggiungi(detto)
+                return Mossa.NuovoDialogo(istruzioniConMemoria(escludiUltimo = true), "", detto)
             }
             Passo.DIALOGO -> {
                 if (contiene(testo, IN_CODA) || (comandoChiusura(detto) && dialogoAperto)) {
-                    return if (turni.any { it.chi == IO }) Mossa.Estrai else Mossa.Di(frase(Frase.NIENTE_DA_METTERE))
+                    return if (!dettatoVuoto || accettate.isNotEmpty()) Mossa.Estrai else Mossa.Di(frase(Frase.NIENTE_DA_METTERE))
                 }
-                turni += Turno(IO, detto)
+                aggiungi(detto)
                 return Mossa.Modello(detto)
             }
             Passo.CONFERMA -> {
                 if (e(testo, SI) || contiene(testo, IN_CODA)) {
-                    val n = proposte.size
-                    return Mossa.Salva(if (n == 1) frase(Frase.MESSA_IN_CODA_UNA) else frase(Frase.MESSE_IN_CODA).replace("%d", "$n"))
+                    // Con una registrazione scelta, prima di salvare chiede se allegare la sua relazione
+                    if (scelta != null) {
+                        passo = Passo.ALLEGA
+                        return Mossa.Di(frase(Frase.ALLEGA_RELAZIONE))
+                    }
+                    return salvaInCoda()
                 }
                 passo = Passo.DIALOGO
                 proposte = emptyList()
                 if (e(testo, NO)) return Mossa.Di(frase(Frase.COSA_CAMBIO))
-                turni += Turno(IO, detto)
+                aggiungi(detto)
                 return Mossa.Modello(detto)
             }
+            Passo.ALLEGA -> {
+                if (e(testo, SI)) allegaRelazione()
+                return salvaInCoda()
+            }
         }
+    }
+
+    private fun salvaInCoda(): Mossa {
+        val n = proposte.size
+        return Mossa.Salva(if (n == 1) frase(Frase.MESSA_IN_CODA_UNA) else frase(Frase.MESSE_IN_CODA).replace("%d", "$n"))
+    }
+
+    /** La relazione dell'incontro come nota sul record (la scrive il computer, che ha la relazione). */
+    private fun allegaRelazione() {
+        val r = scelta ?: return
+        val destinatario = proposte.firstOrNull { it.destinatario.isNotEmpty() }?.destinatario
+            ?: proposte.firstOrNull()?.campi?.filterKeys { it in CHIAVI_DESTINATARIO }.orEmpty()
+        proposte = proposte + AzioneCRM(
+            tipo = "relazione.allega",
+            riepilogo = frase(Frase.RIEPILOGO_RELAZIONE).replace("%@", r.titolo),
+            destinatario = destinatario,
+            campi = mapOf("titolo" to frase(Frase.TITOLO_RELAZIONE).replace("%@", r.titolo)),
+        )
+    }
+
+    /** Una domanda sull'incontro («cosa gli ho detto sul costo?») resta nel dialogo ma non va all'estrazione. */
+    private fun aggiungi(detto: String) {
+        turni += Turno(if (domanda(detto)) DOMANDA else IO, detto)
     }
 
     /** Il modello ha risposto nel dialogo. */
@@ -170,6 +223,50 @@ class RegiaPeppino(
             ?: DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).format(momento)
     }
 
+    // Suggerimenti dalla registrazione scelta
+
+    fun richiestaSuggerimenti(): String = buildString {
+        append("OGGI: ${LocalDate.ofInstant(Instant.ofEpochMilli(adesso()), zona)}\n")
+        val r = scelta ?: return@buildString
+        append("INCONTRO: ${r.titolo}\n${r.contesto.take(900)}\n")
+        if (r.trascrizione.isNotBlank()) append("TRASCRIZIONE (ultima parte):\n${r.trascrizione.takeLast(900)}")
+    }
+
+    /** Legge le azioni suggerite dal modello. Ritorna la frase da dire (suggerimenti o «cosa mettiamo?»). */
+    fun leggiSuggerimenti(risposta: String): String {
+        val titolo = scelta?.titolo.orEmpty()
+        suggerite = azioni(risposta).take(4)
+        if (suggerite.isEmpty()) {
+            passo = Passo.DIALOGO
+            return frase(Frase.PARLIAMO_DI).replace("%@", titolo)
+        }
+        passo = Passo.SUGGERIMENTI
+        return frase(Frase.SUGGERISCO).replace("%T", titolo).replace("%@", suggerite.joinToString("; ") { it.riepilogo })
+    }
+
+    /**
+     * Passaggi della trascrizione che c'entrano con quello che l'utente ha appena detto (per le domande
+     * «cosa gli ho detto sui costi?»): finestre di testo con più parole in comune, sinonimi semplici per costi e tempi.
+     */
+    fun passaggi(detto: String, massimo: Int = 600): String {
+        val testo = scelta?.trascrizione.orEmpty()
+        if (testo.isBlank()) return ""
+        val chiavi = radici(detto).toMutableSet()
+        if (chiavi.any { it in RADICI_COSTO }) chiavi += RADICI_COSTO
+        if (chiavi.any { it in RADICI_TEMPI }) chiavi += RADICI_TEMPI
+        if (chiavi.isEmpty()) return ""
+        val frasi = testo.split(Regex("(?<=[.!?])\\s+")).filter { it.isNotBlank() }
+        val punteggi = frasi.mapIndexed { i, f -> i to radici(f).count { it in chiavi } }.filter { it.second > 0 }
+            .sortedByDescending { it.second }
+        val scelte = sortedSetOf<Int>()
+        var lunghezza = 0
+        for ((i, _) in punteggi) {
+            if (lunghezza + frasi[i].length > massimo) break
+            scelte += i; lunghezza += frasi[i].length
+        }
+        return scelte.joinToString(" … ") { frasi[it] }
+    }
+
     // Estrazione delle azioni
 
     /** Testo da dare al modello per ricavare le azioni: data di oggi, registrazione scelta, parole dell'utente. */
@@ -182,7 +279,10 @@ class RegiaPeppino(
 
     /** Legge la risposta del modello (un array JSON) e prepara le azioni. Ritorna la frase di riepilogo da dire. */
     fun leggiEstrazione(risposta: String): String {
-        proposte = azioni(risposta)
+        // Le azioni dettate vincono su quelle suggerite dello stesso tipo e della stessa persona o azienda
+        val dettate = azioni(risposta)
+        val restano = accettate.filter { s -> dettate.none { d -> d.tipo == s.tipo && chi(d) == chi(s) } }
+        proposte = restano + dettate
         if (proposte.isEmpty()) {
             passo = Passo.DIALOGO
             return frase(Frase.NESSUNA_AZIONE)
@@ -210,6 +310,7 @@ class RegiaPeppino(
         )
         turni.clear()
         proposte = emptyList()
+        accettate = emptyList()
         passo = Passo.DIALOGO
         return incontro
     }
@@ -224,7 +325,7 @@ class RegiaPeppino(
             else -> "Sei Peppino, l'assistente a voce di Argo Taccuino. L'utente spesso guida e ti dice cosa registrare nel CRM (Dynamics 365 Sales): lead nuovi o aggiornati, opportunità, note, telefonate da fare, trattative perse. L'utente detta in più frasi: rispondi con UNA frase brevissima (per esempio «Segnato.» o «Segnato, altro?»), non ripetere e non riassumere quello che ha detto, senza elenchi, senza markdown, senza emoji. Fai al massimo una domanda, solo se manca un dato essenziale (azienda, data del richiamo, importo) che non è stato detto prima nella conversazione. Non dire mai di aver salvato qualcosa: quando ha finito, l'utente dice «metti in coda»."
         }
         contesto ?: return base
-        return base + "\n\n" + frase(Frase.CONTESTO_INCONTRO).replace("%@", contesto.titolo) + "\n" + contesto.contesto
+        return base + " " + frase(Frase.REGOLA_DOMANDE) + "\n\n" + frase(Frase.CONTESTO_INCONTRO).replace("%@", contesto.titolo) + "\n" + contesto.contesto.take(1000)
     }
 
     /**
@@ -234,18 +335,26 @@ class RegiaPeppino(
      */
     fun istruzioniConMemoria(escludiUltimo: Boolean = false): String {
         val passati = turni.toMutableList()
-        if (escludiUltimo && passati.lastOrNull()?.chi == IO) passati.removeAt(passati.lastIndex)
-        val base = istruzioniDialogo(scelta)
-        if (passati.isEmpty()) return base
-        var storia = passati.joinToString("\n") { (if (it.chi == IO) frase(Frase.IO) else "Peppino") + ": " + it.testo }
-        if (storia.length > 1400) storia = "…" + storia.takeLast(1400)
-        return base + "\n\n" + frase(Frase.FINORA) + "\n" + storia
+        val ultimo = passati.lastOrNull()?.takeIf { it.chi != PEPPINO }
+        if (escludiUltimo && ultimo != null) passati.removeAt(passati.lastIndex)
+        var testo = istruzioniDialogo(scelta)
+        if (accettate.isNotEmpty()) testo += "\n\n" + frase(Frase.GIA_ACCETTATE) + " " + accettate.joinToString("; ") { it.riepilogo }
+        if (passati.isNotEmpty()) {
+            var storia = passati.joinToString("\n") { (if (it.chi == PEPPINO) "Peppino" else frase(Frase.IO)) + ": " + it.testo }
+            if (storia.length > 1000) storia = "…" + storia.takeLast(1000)
+            testo += "\n\n" + frase(Frase.FINORA) + "\n" + storia
+        }
+        // Passaggi della registrazione che c'entrano con l'ultima frase (per rispondere alle domande sull'incontro)
+        val brani = ultimo?.let { passaggi(it.testo) }.orEmpty()
+        if (brani.isNotEmpty()) testo += "\n\n" + frase(Frase.PASSAGGI) + "\n«" + brani + "»"
+        return testo
     }
 
     enum class Frase {
         BENVENUTO, BENVENUTO_SENZA_REGISTRAZIONI, ELENCO, NON_HO_CAPITO_QUALE, PARLIAMO_DI, COSA_METTIAMO, RIEPILOGO,
         NESSUNA_AZIONE, MESSE_IN_CODA, MESSA_IN_CODA_UNA, COSA_CAMBIO, NIENTE_DA_METTERE, TITOLO_SU, TITOLO_LIBERO, IO,
-        CONTESTO_INCONTRO, ESTRAGGO, FINORA,
+        CONTESTO_INCONTRO, ESTRAGGO, FINORA, SUGGERISCO, TENUTE, ALLEGA_RELAZIONE, RIEPILOGO_RELAZIONE, TITOLO_RELAZIONE,
+        GIA_ACCETTATE, PASSAGGI, REGOLA_DOMANDE, GUARDO,
     }
 
     fun frase(f: Frase): String {
@@ -256,6 +365,37 @@ class RegiaPeppino(
     companion object {
         const val IO = "io"
         const val PEPPINO = "peppino"
+        /** Domanda dell'utente sull'incontro: resta nel dialogo, non va all'estrazione delle azioni. */
+        const val DOMANDA = "domanda"
+
+        /** Suggerimenti dalla registrazione: stesse azioni dell'estrazione, ma dal contenuto dell'incontro. */
+        val ISTRUZIONI_SUGGERIMENTI = """
+            You read a summary and transcript of a sales meeting and suggest the follow-up CRM actions for Dynamics 365 Sales. Output ONLY a JSON array (at most 4 items), no other text.
+            Each item has "tipo" (one of: lead.crea, lead.aggiorna, contatto.aggiorna, opportunita.crea, opportunita.aggiorna, nota.crea, attivita.crea), "riepilogo" (one short sentence in the language of the meeting), "frase" (the words of the meeting it comes from) and only the useful keys among:
+            nome, cognome, azienda, ruolo, email, telefono, argomento, descrizione, valore_stimato (number, euro), data_chiusura_stimata (YYYY-MM-DD), titolo, testo, tipo_attivita ("telefonata" or "task"), oggetto, scadenza (YYYY-MM-DD).
+            Suggest only what the meeting clearly supports: a promised call back or deadline becomes attivita.crea with scadenza computed from OGGI; a discussed deal with an amount becomes opportunita.crea (for a range use the middle value). Never invent names, emails, numbers or dates. If nothing fits output [].
+        """.trimIndent()
+
+        private val PAROLE_DOMANDA = listOf("cosa", "quanto", "quanti", "quando", "come", "chi", "quale", "ricordami", "ricordo",
+            "what", "how", "when", "who", "remind", "qué", "cuánto", "cuándo", "cómo", "recuerdo", "was", "wie", "wann", "wer", "erinnere")
+
+        /** «Cosa gli ho detto sul costo?», «non mi ricordo quando…»: una domanda, non un dato da caricare. */
+        fun domanda(detto: String): Boolean {
+            val t = normalizza(detto)
+            if (detto.trim().endsWith("?")) return true
+            val prima = t.substringBefore(' ')
+            return prima in PAROLE_DOMANDA || t.contains("non mi ricordo") || t.contains("ricordami") || t.contains("i don't remember")
+        }
+
+        private val RADICI_COSTO = setOf("cost", "prez", "euro", "mila", "budg", "spes", "offe", "stim", "pric", "quan", "prec", "kost", "preis")
+        private val RADICI_TEMPI = setOf("quan", "temp", "sett", "mesi", "mese", "gior", "entr", "dura", "when", "week", "mont", "time", "sema", "wann", "woch", "zeit")
+        private val VUOTE = setOf("cosa", "come", "sono", "abbi", "sull", "dell", "nell", "dett", "rico", "ques", "quel", "anch", "però", "perc")
+
+        /** Radici di quattro lettere delle parole lunghe (confronto alla buona, senza dizionario). */
+        fun radici(testo: String): Set<String> =
+            normalizza(testo).split(" ").map { it.trim('\'') }.filter { it.length >= 4 }.map { it.take(4) }.filter { it !in VUOTE }.toSet()
+
+        private fun chi(a: AzioneCRM): String = normalizza(a.destinatario["azienda"] ?: a.campi["azienda"] ?: a.destinatario["cognome"] ?: a.campi["cognome"] ?: "")
 
         /** Istruzioni dell'estrazione: sempre le stesse (in inglese, il modello le segue meglio), valori nella lingua del dialogo. */
         val ISTRUZIONI_ESTRAZIONE = """
@@ -265,7 +405,7 @@ class RegiaPeppino(
             Rules: lead.crea for a new person met (nome, cognome, azienda, argomento). For actions on an existing person or company put nome, cognome, azienda to identify them. A call back «in two months» becomes attivita.crea with tipo_attivita "telefonata" and scadenza computed from OGGI. A deal lost or cancelled becomes opportunita.chiudi_persa with motivo. Never invent names, emails, numbers or dates that were not said. If nothing should go to the CRM output [].
         """.trimIndent()
 
-        private val CHIAVI_DESTINATARIO = listOf("nome", "cognome", "azienda", "email", "opportunita")
+        val CHIAVI_DESTINATARIO = listOf("nome", "cognome", "azienda", "email", "opportunita")
         private val CHIAVI_CAMPI = listOf(
             "nome", "cognome", "azienda", "ruolo", "email", "telefono", "cellulare", "argomento", "descrizione",
             "origine", "valore_stimato", "data_chiusura_stimata", "motivo", "titolo", "testo", "tipo_attivita",
@@ -444,6 +584,41 @@ class RegiaPeppino(
                 "Conversation so far (do not ask again for details already given):",
                 "Conversación hasta ahora (no vuelvas a pedir datos ya dichos):",
                 "Bisheriges Gespräch (frag nicht erneut nach bereits genannten Angaben):"),
+            Frase.SUGGERISCO to listOf(
+                "Dalla registrazione «%T» ti suggerisco: %@. Le teniamo? Poi dimmi cosa aggiungere.",
+                "From the recording «%T» I suggest: %@. Shall we keep them? Then tell me what to add.",
+                "De la grabación «%T» te sugiero: %@. ¿Las mantenemos? Luego dime qué añadir.",
+                "Aus der Aufnahme «%T» schlage ich vor: %@. Behalten wir sie? Dann sag mir, was dazu kommt."),
+            Frase.TENUTE to listOf(
+                "Tenute. Cosa aggiungiamo? Quando hai finito di' metti in coda.",
+                "Kept. What shall we add? When you're done say queue it.",
+                "Mantenidas. ¿Qué añadimos? Cuando termines di ponlo en cola.",
+                "Behalten. Was kommt dazu? Wenn du fertig bist, sag in die Warteschlange."),
+            Frase.ALLEGA_RELAZIONE to listOf(
+                "Allego anche la relazione dell'incontro nel CRM? Dimmi sì o no.",
+                "Shall I also attach the meeting report in the CRM? Say yes or no.",
+                "¿Adjunto también el informe de la reunión en el CRM? Di sí o no.",
+                "Soll ich auch den Gesprächsbericht im CRM anhängen? Sag ja oder nein."),
+            Frase.RIEPILOGO_RELAZIONE to listOf(
+                "Allegare la relazione di «%@»", "Attach the report of «%@»", "Adjuntar el informe de «%@»", "Bericht von «%@» anhängen"),
+            Frase.TITOLO_RELAZIONE to listOf(
+                "Relazione incontro · %@", "Meeting report · %@", "Informe de la reunión · %@", "Gesprächsbericht · %@"),
+            Frase.GIA_ACCETTATE to listOf(
+                "Azioni già messe da parte (suggerite e accettate):", "Actions already set aside (suggested and accepted):",
+                "Acciones ya apartadas (sugeridas y aceptadas):", "Bereits vorgemerkte Aktionen (vorgeschlagen und angenommen):"),
+            Frase.PASSAGGI to listOf(
+                "Passaggi della registrazione che riguardano l'ultima frase dell'utente:",
+                "Passages of the recording about the user's last sentence:",
+                "Fragmentos de la grabación sobre la última frase del usuario:",
+                "Stellen der Aufnahme zum letzten Satz des Nutzers:"),
+            Frase.REGOLA_DOMANDE to listOf(
+                "Se l'utente chiede cosa è stato detto nell'incontro (costi, tempi, accordi), rispondi in una o due frasi usando solo i passaggi e il riassunto della registrazione; se non c'è, dillo.",
+                "If the user asks what was said in the meeting (costs, timing, agreements), answer in one or two sentences using only the passages and the summary of the recording; if it is not there, say so.",
+                "Si el usuario pregunta qué se dijo en la reunión (costes, plazos, acuerdos), responde en una o dos frases usando solo los fragmentos y el resumen de la grabación; si no está, dilo.",
+                "Fragt der Nutzer, was im Termin gesagt wurde (Kosten, Zeiten, Absprachen), antworte in ein oder zwei Sätzen nur mit den Stellen und der Zusammenfassung der Aufnahme; steht es nicht drin, sag es."),
+            Frase.GUARDO to listOf(
+                "Va bene. Un attimo, guardo la registrazione.", "Okay. One moment, I'm looking at the recording.",
+                "Vale. Un momento, miro la grabación.", "Gut. Einen Moment, ich schaue mir die Aufnahme an."),
             Frase.ESTRAGGO to listOf(
                 "Un attimo, preparo le azioni.", "One moment, preparing the actions.",
                 "Un momento, preparo las acciones.", "Einen Moment, ich bereite die Aktionen vor."),

@@ -5,7 +5,18 @@ Versioni: `versionName` (semver) + build `AAAAMMGG.HHMM` (ora di Roma).
 
 ## [0.4.1] · build (al prossimo invio)
 
-Peppino ti lascia finire e non perde il filo.
+Peppino ti lascia finire, non perde il filo, suggerisce le azioni, ti ricorda cosa hai detto all'incontro e allega la relazione.
+
+### Aggiunto
+- **Suggerimenti**: quando scegli una registrazione, Peppino la legge e ti propone le azioni per il CRM (per esempio la telefonata promessa o l'opportunità di cui avete parlato). Dici «sì» e le tiene, poi aggiungi il resto a voce; se detti la stessa azione in modo diverso, vale la tua.
+- **Domande sull'incontro**: «non mi ricordo cosa gli ho detto sul costo», «quando abbiamo detto di sentirci?». Peppino cerca nella trascrizione i passaggi giusti e ti risponde; la domanda non diventa un'azione.
+- **Relazione allegata**: con una registrazione scelta, dopo il «sì» alle azioni Peppino chiede se allegare anche la relazione dell'incontro. Sul computer diventa l'azione «Allega la relazione dell'incontro» (serve Argo desktop 20261129.1430 o successivo, con la relazione già scritta).
+
+### Da provare (suggerimenti e relazione)
+- Scegli la registrazione della visita: Peppino deve proporre telefonata e opportunità; rispondi «sì»
+- Chiedi «cosa gli ho detto sui costi?»: deve rispondere tra venti e trentamila euro
+- «Metti in coda», «sì», poi «sì» alla relazione: sul Mac trovi anche «Allega la relazione dell'incontro»
+
 
 ### Corretto
 - **Ti lascia finire**: con Peppino la pausa che chiude il tuo turno passa da 0,9 a 1,8 secondi, così puoi dettare in più frasi senza che parta a rispondere a metà.

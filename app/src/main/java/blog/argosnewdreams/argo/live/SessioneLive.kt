@@ -359,12 +359,32 @@ class SessioneLive(
                     if (mossa.domanda != null) rispondi(mossa.domanda) { regia.risposta(it) } else dici(mossa.poi, domanda)
                 }
             }
+            is RegiaPeppino.Mossa.Suggerisci -> {
+                dici(regia.frase(RegiaPeppino.Frase.GUARDO), domanda)
+                generazioneFinita = false
+                inCoda {
+                    try {
+                        val risposta = motore.completa(regia.richiestaSuggerimenti(), mossa.istruzioni, massimo = 500)
+                        val frase = regia.leggiSuggerimenti(risposta)
+                        motore.nuovaConversazione(lingua, regia.istruzioniConMemoria(), MAX_PEPPINO)
+                        while (canale?.parla == true) delay(150)
+                        dici(frase)
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        _errore.value = e.message
+                        generazioneFinita = true
+                        dici(regia.leggiSuggerimenti("[]"))
+                    }
+                }
+            }
             RegiaPeppino.Mossa.Estrai -> {
                 dici(regia.frase(RegiaPeppino.Frase.ESTRAGGO), domanda)
                 generazioneFinita = false
                 inCoda {
                     try {
-                        val risposta = motore.completa(regia.richiestaEstrazione(), RegiaPeppino.ISTRUZIONI_ESTRAZIONE, massimo = 600)
+                        // Solo azioni suggerite e accettate, niente dettato: non serve il modello
+                        val risposta = if (regia.dettatoVuoto) "[]"
+                        else motore.completa(regia.richiestaEstrazione(), RegiaPeppino.ISTRUZIONI_ESTRAZIONE, massimo = 600)
                         val riepilogo = regia.leggiEstrazione(risposta)
                         motore.nuovaConversazione(lingua, regia.istruzioniConMemoria(), MAX_PEPPINO)
                         while (canale?.parla == true) delay(150)
