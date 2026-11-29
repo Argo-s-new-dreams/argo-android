@@ -152,6 +152,19 @@ fun IncontroScreen(app: ArgoApp, id: String, indietro: () -> Unit) {
             }
             incontro.avviso?.let { testo -> item { Avviso(Icons.Outlined.Info, Argo.colori.avviso, testo) } }
 
+            // Taccuino Plus: azioni dettate a Peppino, in coda finché non le confermi sul computer
+            if (incontro.azioniCRM.isNotEmpty()) item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.azioni_crm_in_coda), fontWeight = FontWeight.Medium)
+                        incontro.azioniCRM.forEach { azione ->
+                            Text("• " + azione.riepilogo, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Text(stringResource(R.string.azioni_crm_spiegazione), style = MaterialTheme.typography.bodySmall, color = Argo.colori.tenue)
+                    }
+                }
+            }
+
             if (fase == null && (incontro.haTrascrizione || incontro.foto.isNotEmpty())) item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

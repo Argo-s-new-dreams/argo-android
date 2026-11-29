@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -54,7 +55,7 @@ import blog.argosnewdreams.argo.modello.StatoIncontro
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ElencoScreen(app: ArgoApp, apriIncontro: (String) -> Unit, registra: () -> Unit, impostazioni: () -> Unit) {
+fun ElencoScreen(app: ArgoApp, apriIncontro: (String) -> Unit, registra: () -> Unit, impostazioni: () -> Unit, live: () -> Unit) {
     val incontri by app.archivio.incontri.collectAsState()
     val fasi by app.elaborazione.fasi.collectAsState()
     val attiva by app.registrazione.attiva.collectAsState()
@@ -65,6 +66,7 @@ fun ElencoScreen(app: ArgoApp, apriIncontro: (String) -> Unit, registra: () -> U
             TopAppBar(
                 title = { Text(stringResource(R.string.incontri)) },
                 actions = {
+                    IconButton(onClick = live) { Icon(Icons.Outlined.RecordVoiceOver, contentDescription = stringResource(R.string.live_titolo)) }
                     IconButton(onClick = impostazioni) { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.impostazioni)) }
                 },
             )

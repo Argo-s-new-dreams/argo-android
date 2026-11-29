@@ -41,6 +41,10 @@ data class Incontro(
     /** Nome del file audio ancora presente (solo finché serve all'elaborazione). */
     val fileAudio: String? = null,
     val inviatoAdArgo: Long? = null,
+    /** Taccuino Plus: azioni dettate a Peppino, da confermare sul computer prima di scriverle nel CRM. */
+    val azioniCRM: List<AzioneCRM> = emptyList(),
+    /** Taccuino Plus: id dell'incontro di cui si parlava con Peppino (se c'era). */
+    val riferimentoPeppino: String? = null,
 ) {
     val haTrascrizione: Boolean get() = segmenti.isNotEmpty()
 
@@ -133,6 +137,29 @@ data class Azione(val descrizione: String, val responsabile: String? = null, val
             responsabile?.takeIf { it.isNotBlank() }?.let { add("($it)") }
             scadenza?.takeIf { it.isNotBlank() }?.let { add(Etichette.correnti.entro.format(it)) }
         }.joinToString(" ")
+}
+
+/**
+ * Un'azione per il CRM dettata a Peppino (formato `argo.azioni` v1, docs/AZIONI-CRM.md di Argo desktop).
+ * Stessi campi di `AzioneCRM` su iPhone.
+ */
+@Serializable
+data class AzioneCRM(
+    val id: String = UUID.randomUUID().toString().lowercase(),
+    val tipo: String,
+    val riepilogo: String,
+    /** Chi è il record in Dynamics, come l'ha capito il telefono (nome, cognome, azienda, email, opportunita). */
+    val destinatario: Map<String, String> = emptyMap(),
+    val campi: Map<String, String> = emptyMap(),
+    val frase: String = "",
+) {
+    companion object {
+        val TIPI = setOf(
+            "lead.crea", "lead.aggiorna", "lead.squalifica", "contatto.aggiorna",
+            "opportunita.crea", "opportunita.aggiorna", "opportunita.chiudi_persa",
+            "nota.crea", "attivita.crea",
+        )
+    }
 }
 
 @Serializable

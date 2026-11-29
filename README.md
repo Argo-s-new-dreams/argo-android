@@ -19,6 +19,17 @@ Il fratello Android di [Argo per iPhone](https://github.com/Argo-s-new-dreams/ar
 | **Pacchetto Argo** | .zip `argo.sessione` v1, **identico a quello dell'iPhone**: testo e foto, mai l'audio | — |
 | **Invia ad Argo sul computer** | Condivisione Android (Quick Share, mail, Teams, Drive…) → *Incontri › Importa pacchetto…* su Argo desktop | — |
 
+### Argo Live e Peppino (0.4, laboratorio)
+
+| Funzione | Come | Dove gira |
+|---|---|---|
+| **Argo Live** | Conversazione continua a voce: Silero VAD chiude il turno dopo 0,9 s di pausa, Parakeet trascrive, Gemma 4 E2B ([LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM), GPU o CPU) risponde a pezzi, la voce di Android legge ogni frase. Parli mentre risponde (≈0,8 s) → si zittisce. «Chiudi», «ciao Argo» chiudono | telefono |
+| **Peppino · Taccuino Plus** | Stessa regia dell'iPhone (`live/RegiaPeppino.kt`): registrazione o dettatura libera, «metti in coda», conferma a voce; le azioni vanno in un incontro «Peppino · …» e nel pacchetto come `azioni.json` ([`argo.azioni` v1](docs/schemi/argo.azioni.schema.json)), da confermare su Argo desktop prima di Dynamics | telefono → computer |
+| **Voce** | Scelta tra le voci di Android installate, con «Prova» (Android non indica il genere della voce) | telefono |
+| **Schermo spento, auto** | Servizio in primo piano «microfono»; microfono `VOICE_COMMUNICATION` con cancellazione dell'eco, uscita sul Bluetooth dell'auto se collegato. Android Auto non ammette app di conversazione di terze parti: si avvia dalla scorciatoia «Parla con Argo» | telefono |
+
+Gemma 4 E2B (~2,6 GB, Apache 2.0) si scarica una volta da Hugging Face a revisione fissa con SHA-256 verificato; per ascoltare serve Argo locale (Parakeet).
+
 Prossime versioni: divisione delle voci e anagrafe voci (0.3), Ponte con Argo desktop (0.4), relazione sul telefono o dal Mac con Ollama (0.5). Vedi [Roadmap](#roadmap).
 
 ### I motori di trascrizione
@@ -94,7 +105,10 @@ app/src/main/java/blog/argosnewdreams/argo/
 ├── foto/                            salvataggio, OCR ML Kit, riferimenti (email, siti, telefoni)
 ├── registrazione/                   registrazione in corso + servizio in primo piano
 ├── elaborazione/Elaborazione.kt     dopo lo stop: piano B, OCR, audio eliminato
-├── esporta/Esportatore.kt           pacchetto argo.sessione v1
+├── esporta/Esportatore.kt           pacchetto argo.sessione v1 (+ azioni.json di Peppino)
+├── live/                            Argo Live: ModelloLive (download Gemma), MotoreLive (LiteRT-LM),
+│                                    CanaleAudioLive (microfono con eco cancellata, voce di Android),
+│                                    SessioneLive (turni, interruzioni), RegiaPeppino (Taccuino Plus), ServizioLive
 └── ui/                              Compose, Stile Argo (Notte/Carta, accento terracotta)
 ```
 

@@ -4,6 +4,11 @@ import blog.argosnewdreams.argo.modello.Incontro
 import blog.argosnewdreams.argo.modello.StatoIncontro
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.io.File
 import java.text.Normalizer
 import java.time.Instant
@@ -20,6 +25,7 @@ import java.util.zip.ZipOutputStream
  *     └── Argo-2026-11-18-0958-Incontro-stand-Rossi/
  *         ├── sessione.json
  *         ├── relazione.md
+ *         ├── azioni.json      solo con le azioni dettate a Peppino (Taccuino Plus)
  *         └── foto/01.jpg, 02.jpg…
  *
  * L'audio non c'è mai. Lo leggono Argo desktop (Incontri › Importa pacchetto, o il Ponte) e,
@@ -84,12 +90,50 @@ object Esportatore {
             }
             voce("sessione.json", json.encodeToString(PacchettoArgo.serializer(), contenuto).toByteArray())
             voce("relazione.md", incontro.markdown(nomeApp).toByteArray())
+            if (incontro.azioniCRM.isNotEmpty()) voce("azioni.json", azioniCRM(incontro).toByteArray())
             fotoOrdinate.zip(fotoEsportate).forEach { (foto, esportata) ->
                 val file = File(cartellaFoto, foto.nomeFile)
                 if (file.exists()) voce(esportata.file, file.readBytes())
             }
         }
         return zip
+    }
+
+    /**
+     * azioni.json (formato `argo.azioni` v1, docs/AZIONI-CRM.md di Argo desktop): le azioni dettate a Peppino,
+     * che il computer fa confermare prima di scrivere in Dynamics. Stesso contenuto dell'iPhone.
+     */
+    fun azioniCRM(incontro: Incontro): String {
+        val azioni = buildJsonArray {
+            incontro.azioniCRM.forEach { a ->
+                add(buildJsonObject {
+                    put("id", a.id.lowercase())
+                    put("tipo", a.tipo)
+                    put("riepilogo", a.riepilogo)
+                    put("campi", buildJsonObject {
+                        a.campi.filterValues { it.isNotBlank() }.toSortedMap().forEach { (chiave, valore) ->
+                            // Il valore dell'opportunità va come numero; se non si legge resta testo e lo corregge il computer
+                            val numero = if (chiave == "valore_stimato") valore.replace(",", ".").toDoubleOrNull() else null
+                            if (numero != null) put(chiave, numero) else put(chiave, valore)
+                        }
+                    })
+                    val destinatario = a.destinatario.filterValues { it.isNotBlank() }
+                    if (destinatario.isNotEmpty()) put("destinatario", buildJsonObject {
+                        destinatario.toSortedMap().forEach { (k, v) -> put(k, v) }
+                    })
+                    if (a.frase.isNotBlank()) put("frase", a.frase)
+                })
+            }
+        }
+        val dati = buildJsonObject {
+            put("azioni", azioni)
+            put("creata", iso8601(incontro.creata))
+            put("formato", "argo.azioni")
+            put("origine", "peppino")
+            incontro.riferimentoPeppino?.let { put("riferimento", it.lowercase()) }
+            put("versioneFormato", 1)
+        }
+        return json.encodeToString(JsonObject.serializer(), dati)
     }
 
     /** «Argo-AAAA-MM-GG-HHMM-Titolo-in-poche-parole», senza accenti né simboli. */

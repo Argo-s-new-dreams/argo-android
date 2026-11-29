@@ -10,7 +10,7 @@ plugins {
 }
 
 // Versione come su iPhone: semver per le persone, build AAAAMMGG.HHMM (ora di Roma) nel file VERSIONE.
-val versioneMarketing = "0.3.1"
+val versioneMarketing = "0.4.0"
 val build: String = rootProject.file("VERSIONE").readText().trim()
 
 // Google Play vuole un versionCode intero e sempre crescente: minuti trascorsi dal 1/1/2026 alla build.
@@ -131,6 +131,9 @@ dependencies {
     // Argo locale: sherpa-onnx (k2-fsa, Apache 2.0) per Parakeet TDT v3 + Silero VAD.
     // AAR ufficiale da huggingface.co/csukuangfj/sherpa-onnx-libs (android/aar), versione fissata nel repository.
     implementation(files("libs/sherpa-onnx-1.12.21.aar"))
+
+    // Argo Live: Gemma 4 E2B sul telefono con LiteRT-LM (Google AI Edge, Apache 2.0), versione fissata
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")

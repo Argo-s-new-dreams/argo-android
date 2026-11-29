@@ -10,6 +10,8 @@ import blog.argosnewdreams.argo.modello.Archivio
 import blog.argosnewdreams.argo.modello.StatoIncontro
 import blog.argosnewdreams.argo.registrazione.RegistrazioneInCorso
 import blog.argosnewdreams.argo.trascrizione.ModelloLocale
+import blog.argosnewdreams.argo.live.ModelloLive
+import blog.argosnewdreams.argo.live.SessioneLive
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +34,11 @@ class ArgoApp : Application() {
         private set
     lateinit var modelloLocale: ModelloLocale
         private set
+    lateinit var modelloLive: ModelloLive
+        private set
+    /** Argo Live (laboratorio): una conversazione per tutta l'app, anche con la schermata chiusa. */
+    lateinit var live: SessioneLive
+        private set
 
     val nomeApp: String get() = Testi.t(R.string.nome_app_versione, BuildConfig.VERSION_NAME)
 
@@ -44,6 +51,8 @@ class ArgoApp : Application() {
         modelloLocale = ModelloLocale(this, ambito)
         elaborazione = Elaborazione(archivio, impostazioni, modelloLocale, assets, ambito)
         registrazione = RegistrazioneInCorso(this, archivio, elaborazione, ambito)
+        modelloLive = ModelloLive(this, ambito)
+        live = SessioneLive(this, archivio, modelloLive, modelloLocale, ambito)
         creaCanaleNotifiche()
         // Elaborazione in corso → servizio in primo piano con la fase nell'avviso; finita → via.
         ambito.launch {

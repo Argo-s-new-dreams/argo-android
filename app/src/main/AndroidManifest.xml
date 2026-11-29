@@ -27,6 +27,10 @@
         android:theme="@style/Theme.Argo"
         tools:targetApi="36">
 
+        <!-- Argo Live: LiteRT-LM usa la GPU del telefono tramite OpenCL, se c'è -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -41,6 +45,12 @@
         <!-- Tiene viva la registrazione a schermo spento o con un'altra app in primo piano. -->
         <service
             android:name=".registrazione.ServizioRegistrazione"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- Argo Live: la conversazione continua a schermo spento (telefono in tasca o in auto). -->
+        <service
+            android:name=".live.ServizioLive"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 

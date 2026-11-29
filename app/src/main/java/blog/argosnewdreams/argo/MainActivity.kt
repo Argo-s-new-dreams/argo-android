@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import blog.argosnewdreams.argo.ui.ElencoScreen
 import blog.argosnewdreams.argo.ui.ImpostazioniScreen
+import blog.argosnewdreams.argo.ui.LiveScreen
 import blog.argosnewdreams.argo.ui.IncontroScreen
 import blog.argosnewdreams.argo.ui.RegistraScreen
 import blog.argosnewdreams.argo.ui.TemaArgo
@@ -36,6 +37,8 @@ class MainActivity : ComponentActivity() {
 
     /** Scorciatoia «Registra» (icona tenuta premuta o comando vocale che la apre): si va alla registrazione. */
     private var daScorciatoia by mutableStateOf(false)
+    /** Scorciatoia «Parla con Argo»: si va ad Argo Live (anche dall'avviso della conversazione in corso). */
+    private var daScorciatoiaLive by mutableStateOf(false)
 
     /** Scorciatoia «Registra» sull'icona (creata dal codice, così vale anche per le versioni Lab con un altro id). */
     private fun pubblicaScorciatoie() {
@@ -46,13 +49,20 @@ class MainActivity : ComponentActivity() {
                 .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
                 .setIntent(Intent(AZIONE_REGISTRA).setClass(this, MainActivity::class.java))
                 .build()
-            getSystemService(ShortcutManager::class.java)?.dynamicShortcuts = listOf(registra)
+            val parla = ShortcutInfo.Builder(this, "parla")
+                .setShortLabel(getString(R.string.live_scorciatoia))
+                .setLongLabel(getString(R.string.live_scorciatoia))
+                .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+                .setIntent(Intent(AZIONE_LIVE).setClass(this, MainActivity::class.java))
+                .build()
+            getSystemService(ShortcutManager::class.java)?.dynamicShortcuts = listOf(registra, parla)
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == AZIONE_REGISTRA) daScorciatoia = true
+        if (intent.action == AZIONE_LIVE) daScorciatoiaLive = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +71,11 @@ class MainActivity : ComponentActivity() {
         val app = application as ArgoApp
         pubblicaScorciatoie()
         // Riaperta dalla notifica durante una registrazione: si va dritti alla registrazione.
-        val partenza = if (app.registrazione.attiva.value != null || intent?.action == AZIONE_REGISTRA) "registra" else "elenco"
+        val partenza = when {
+            app.registrazione.attiva.value != null || intent?.action == AZIONE_REGISTRA -> "registra"
+            intent?.action == AZIONE_LIVE -> "live"
+            else -> "elenco"
+        }
 
         setContent {
             TemaArgo {
@@ -98,6 +112,12 @@ class MainActivity : ComponentActivity() {
                         nav.navigate("registra") { launchSingleTop = true }
                     }
                 }
+                LaunchedEffect(daScorciatoiaLive) {
+                    if (daScorciatoiaLive) {
+                        daScorciatoiaLive = false
+                        nav.navigate("live") { launchSingleTop = true }
+                    }
+                }
                 NavHost(navController = nav, startDestination = partenza) {
                     composable("elenco") {
                         ElencoScreen(
@@ -105,7 +125,13 @@ class MainActivity : ComponentActivity() {
                             apriIncontro = { nav.navigate("incontro/$it") },
                             registra = { nav.navigate("registra") { launchSingleTop = true } },
                             impostazioni = { nav.navigate("impostazioni") },
+                            live = { nav.navigate("live") { launchSingleTop = true } },
                         )
+                    }
+                    composable("live") {
+                        LiveScreen(app, indietro = {
+                            if (!nav.popBackStack()) nav.navigate("elenco") { popUpTo(0) }
+                        })
                     }
                     composable("registra") {
                         RegistraScreen(
@@ -134,3 +160,6 @@ class MainActivity : ComponentActivity() {
 
 /** Azione della scorciatoia «Registra» (res/xml/scorciatoie.xml). */
 const val AZIONE_REGISTRA = "blog.argosnewdreams.argo.REGISTRA"
+
+/** Azione della scorciatoia «Parla con Argo» (Argo Live, laboratorio). */
+const val AZIONE_LIVE = "blog.argosnewdreams.argo.LIVE"

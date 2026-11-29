@@ -3,7 +3,28 @@
 Tutte le modifiche rilevanti di Argo per Android.
 Versioni: `versionName` (semver) + build `AAAAMMGG.HHMM` (ora di Roma).
 
-## [0.3.1] · build (al prossimo invio)
+## [0.4.0] · build (al prossimo invio)
+
+Argo Live e Peppino arrivano su Android: parli con Argo a voce, tutto sul telefono, e detti a Peppino le azioni per il CRM.
+
+### Aggiunto
+- **Argo Live (laboratorio).** Icona con il fumetto in alto nell'elenco, oppure tieni premuta l'icona di Argo e scegli *Parla con Argo*. Parli normalmente: a ogni pausa Argo risponde a voce; se parli mentre risponde, si zittisce e ti ascolta. Per chiudere di' «chiudi» o «ciao Argo». Tutto sul telefono: Gemma 4 E2B con LiteRT-LM (da scaricare una volta, circa 2,6 GB) e Argo locale per capire cosa dici.
+- **Peppino · Taccuino Plus.** Interruttore nella schermata di Argo Live. Peppino ti chiede se parli di una registrazione (elenca le ultime tre, scegli per numero o per nome) oppure prende la dettatura libera; quando dici «metti in coda» ti legge le azioni e chiede conferma. Le azioni finiscono in un incontro «Peppino · …» e nel pacchetto per Argo sul computer (`azioni.json`), dove le confermi prima che vadano in Dynamics 365. Stesso formato dell'iPhone.
+- **Scelta della voce.** Android non dice se una voce è maschile o femminile: nella schermata di Argo Live premi «Prova» accanto a ogni voce e scegli quella che preferisci per Argo e Peppino.
+- **A schermo spento e in auto.** La conversazione continua con il telefono in tasca (avviso fisso «Argo Live è in ascolto»). In auto, con il Bluetooth, voce e microfono passano dall'impianto come in una telefonata. Android Auto non ammette app di conversazione come Argo sullo schermo dell'auto: si avvia dal telefono.
+
+### Note
+- Serve **Argo locale** (Parakeet, Impostazioni › Trascrizione) per l'ascolto: è lo stesso modello che trascrive gli incontri.
+- Se la GPU del telefono non va, Argo passa da solo al processore (più lento).
+- Primo port da iPhone, non ancora provato su un telefono vero: tempi e qualità dell'eco da misurare sul Galaxy S21.
+
+### Da provare
+- Argo Live: scarica Gemma, «Inizia conversazione», una domanda, poi interrompi Argo mentre parla
+- Peppino: «sì», scegli una registrazione, detta un lead e un richiamo tra due mesi, «metti in coda», «sì»; poi apri l'incontro «Peppino · …» e invialo ad Argo sul computer
+- Voce: premi «Prova» su alcune voci, scegline una e riavvia la conversazione
+- Schermo spento e auto in Bluetooth: la conversazione continua, «ciao Argo» la chiude
+
+## [0.3.1] · build 20261127.0813
 
 Un link che Google Play chiedeva e un'icona che finalmente si adatta al telefono.
 

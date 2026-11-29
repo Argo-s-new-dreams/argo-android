@@ -18,3 +18,9 @@
 -keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
 -keep class com.google.android.gms.internal.mlkit_genai_speech.** { *; }
 -keep class com.google.android.odml.** { *; }
+
+# LiteRT-LM (Argo Live): la parte nativa chiama le classi Kotlin via JNI, per nome; Gson legge le risposte per riflessione
+-keep class com.google.ai.edge.litertlm.** { *; }
+-keep class com.google.ai.edge.litert.** { *; }
+-keep class com.google.gson.** { *; }
+-dontwarn com.google.ai.edge.litertlm.**
