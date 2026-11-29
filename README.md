@@ -121,3 +121,7 @@ Lo stesso dell'iPhone: [argo-ios › docs/FORMATO-PACCHETTO.md](https://github.c
 - [ ] Icona adattiva Android (primo piano + sfondo) dal logo originale Icona_AND
 - [ ] Interruzioni: telefonata in arrivo durante la registrazione
 - [ ] Licenza, allineata ad argo-ai
+
+## Lavori con la App Factory
+
+Questo repository può ricevere proposte di modifica dalla App Factory di Argo, anche insieme agli altri repo di Argo, sempre come pull request in bozza che Luca rivede prima di qualsiasi merge.
