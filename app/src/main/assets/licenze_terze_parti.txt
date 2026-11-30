@@ -42,6 +42,21 @@ Argo non modifica il modello: lo scarica una volta sul telefono, solo se lo chie
 Google — https://github.com/google-ai-edge/LiteRT-LM
 Licenza: Apache License 2.0 (testo completo in fondo)
 
+9. pyannote segmentation 3.0 (divisione delle voci)
+© 2022 CNRS — https://huggingface.co/pyannote/segmentation-3.0
+Versione ONNX preparata da k2-fsa per sherpa-onnx.
+Licenza: MIT (testo completo in fondo)
+
+10. WeSpeaker ResNet34-LM, VoxCeleb (impronte vocali)
+WeNet / WeSpeaker — https://github.com/wenet-e2e/wespeaker
+(anche https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM)
+Licenza: Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0), come il dataset VoxCeleb
+https://creativecommons.org/licenses/by/4.0/deed.it
+Modifiche: Argo parte dalla versione ONNX di sherpa-onnx (wespeaker_en_voxceleb_resnet34_LM.onnx)
+e aggiunge all'inizio la sottrazione della media nel tempo delle caratteristiche audio, come fa
+pyannote, perché le impronte del telefono siano confrontabili con quelle di Argo sul computer.
+Pesi della rete invariati.
+
 ════════════════════════════════════════
 TESTI DELLE LICENZE
 ════════════════════════════════════════
@@ -279,6 +294,28 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2020-present Silero Team
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+── MIT (pyannote segmentation 3.0) ──
+
+Copyright (c) 2022 CNRS
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

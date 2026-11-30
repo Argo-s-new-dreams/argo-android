@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import blog.argosnewdreams.argo.voci.ArchivioAnagrafe
+import blog.argosnewdreams.argo.voci.DivisoreVoci
+import blog.argosnewdreams.argo.voci.RiconoscitoreVoce
 
 /**
  * Dopo lo stop, tutto sul telefono:
@@ -32,6 +35,7 @@ class Elaborazione(
     private val modelloLocale: ModelloLocale,
     private val assets: AssetManager,
     private val ambito: CoroutineScope,
+    private val voci: ArchivioAnagrafe,
 ) {
     private val _fasi = MutableStateFlow<Map<String, String>>(emptyMap())
     /** Incontro → cosa sta facendo adesso, per la UI. */
@@ -88,6 +92,30 @@ class Elaborazione(
                         archivio.aggiorna(id) { it.copy(stato = StatoIncontro.ERRORE, messaggioErrore = stato.motivo) }
                         return
                     }
+                }
+            }
+
+            // 1b · Chi parla: divisione delle voci sul telefono e nomi dalle voci note di Argo desktop
+            if (incontro.haTrascrizione && audio.exists() && incontro.parlanti.isEmpty()) {
+                fase(Testi.t(R.string.fase_divido_voci))
+                runCatching {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        DivisoreVoci.dividi(assets, audio) { fase(Testi.t(R.string.fase_divido_voci_percento, it)) }
+                    }
+                }.onSuccess { esito ->
+                    if (esito.turni.isNotEmpty()) {
+                        val anagrafe = voci.carica()
+                        val nomi = if (anagrafe != null && esito.impronte.isNotEmpty())
+                            RiconoscitoreVoce.abbina(esito.impronte, anagrafe.candidati, (anagrafe.soglia ?: RiconoscitoreVoce.SOGLIA.toDouble()).toFloat())
+                        else emptyMap()
+                        incontro = archivio.aggiorna(id) {
+                            it.copy(segmenti = DivisoreVoci.assegna(esito.turni, it.segmenti), nomiParlanti = nomi + it.nomiParlanti)
+                        } ?: return
+                    }
+                }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    android.util.Log.w("Argo", "Divisione delle voci non riuscita", e)
+                    avvisi += Testi.t(R.string.avviso_voci_non_divise, e.message ?: e.javaClass.simpleName)
                 }
             }
 

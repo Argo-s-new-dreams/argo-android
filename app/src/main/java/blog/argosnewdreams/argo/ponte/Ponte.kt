@@ -140,6 +140,17 @@ class Ponte(private val context: Context) {
         richiestaAutenticata("POST", "/v1/incontri", zip.readBytes(), "application/zip", 300_000)
     }
 
+    /** Voci scelte sul computer (Voci › Per telefono). null se non ce ne sono; [spento] se il riconoscimento è spento lì. */
+    suspend fun scaricaAnagrafe(): Pair<ByteArray?, Boolean> = try {
+        richiestaAutenticata("GET", "/v1/anagrafe", null, null, 20_000).first to false
+    } catch (e: ErrorePonte) {
+        when {
+            e.irraggiungibile -> throw e
+            e.message?.contains("Riconoscimento delle voci spento") == true -> null to true
+            else -> null to false   // nessuna voce scelta o senza consenso, Argo desktop vecchio
+        }
+    }
+
     fun segnaSincronizzazione() {
         _abbinamento.value?.let { salvaAbbinamento(it.copy(ultimaSincronizzazione = System.currentTimeMillis())) }
     }
@@ -238,34 +249,35 @@ class PinningPonte(private val impronta: String) : X509TrustManager {
 
 /** Il segreto del Ponte, cifrato con una chiave AES del Keystore di Android che non lascia il telefono. */
 object Cassaforte {
-    private const val ALIAS = "argo_ponte"
+    /** Ogni uso ha la sua chiave AES nel Keystore: «segreto» (Ponte) resta «argo_ponte» per compatibilità. */
+    private fun alias(nome: String) = if (nome == "segreto") "argo_ponte" else "argo_$nome"
 
-    private fun chiave(): SecretKey {
+    private fun chiave(nome: String): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
+        (ks.getEntry(alias(nome), null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
         val generatore = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        generatore.init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        generatore.init(KeyGenParameterSpec.Builder(alias(nome), KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256).build())
         return generatore.generateKey()
     }
 
-    fun salva(preferenze: android.content.SharedPreferences, segreto: String) {
-        val cifra = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, chiave()) }
-        val dati = cifra.iv + cifra.doFinal(segreto.toByteArray())
-        preferenze.edit { putString("segreto", Base64.encodeToString(dati, Base64.NO_WRAP)) }
+    fun salva(preferenze: android.content.SharedPreferences, valore: String, nome: String = "segreto") {
+        val cifra = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, chiave(nome)) }
+        val dati = cifra.iv + cifra.doFinal(valore.toByteArray())
+        preferenze.edit { putString(nome, Base64.encodeToString(dati, Base64.NO_WRAP)) }
     }
 
-    fun leggi(preferenze: android.content.SharedPreferences): String? = runCatching {
-        val dati = Base64.decode(preferenze.getString("segreto", null) ?: return null, Base64.NO_WRAP)
-        val cifra = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, chiave(), GCMParameterSpec(128, dati, 0, 12)) }
+    fun leggi(preferenze: android.content.SharedPreferences, nome: String = "segreto"): String? = runCatching {
+        val dati = Base64.decode(preferenze.getString(nome, null) ?: return null, Base64.NO_WRAP)
+        val cifra = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, chiave(nome), GCMParameterSpec(128, dati, 0, 12)) }
         cifra.doFinal(dati, 12, dati.size - 12).decodeToString()
     }.getOrNull()
 
-    fun elimina(preferenze: android.content.SharedPreferences) {
-        preferenze.edit { remove("segreto") }
-        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS) }
+    fun elimina(preferenze: android.content.SharedPreferences, nome: String = "segreto") {
+        preferenze.edit { remove(nome) }
+        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias(nome)) }
     }
 }
 

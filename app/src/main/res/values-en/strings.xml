@@ -268,4 +268,12 @@
     <string name="ponte_solo_sul_telefono">%1$d meetings are only on the phone. Connect Argo on your computer to get them there without sending them by hand.</string>
     <string name="ponte_attendi_computer">%1$d meetings are waiting for «%2$s»: they are sent automatically when the computer is reachable.</string>
     <string name="ponte_inviato_il">Sent to Argo on the computer</string>
+    <string name="fase_divido_voci">Separating voices…</string>
+    <string name="fase_divido_voci_percento">Separating voices… %1$d%%</string>
+    <string name="avviso_voci_non_divise">Voices not separated (%1$s). The transcript is there anyway.</string>
+    <string name="voci_sezione">Known voices</string>
+    <string name="voci_spiegazione">People chosen in Argo on the computer (Voices › For phone) are recognised in meetings and called by name. Voiceprints stay encrypted on this phone only and never go into packages.</string>
+    <string name="voci_presenti">%1$d voices from the computer: %2$s</string>
+    <string name="voci_nessuna">No known voices. They arrive from the computer at the next sync, if you chose them.</string>
+    <string name="voci_elimina">Delete voices from the phone</string>
 </resources>

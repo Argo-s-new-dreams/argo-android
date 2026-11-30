@@ -268,4 +268,12 @@
     <string name="ponte_solo_sul_telefono">%1$d Treffen sind nur auf dem Telefon. Verbinde Argo auf dem Computer, um sie dort ohne manuelles Senden zu haben.</string>
     <string name="ponte_attendi_computer">%1$d Treffen warten auf «%2$s»: Sie werden automatisch gesendet, sobald der Computer erreichbar ist.</string>
     <string name="ponte_inviato_il">An Argo auf dem Computer gesendet</string>
+    <string name="fase_divido_voci">Stimmen werden getrennt…</string>
+    <string name="fase_divido_voci_percento">Stimmen werden getrennt… %1$d %%</string>
+    <string name="avviso_voci_non_divise">Stimmen nicht getrennt (%1$s). Das Transkript ist trotzdem da.</string>
+    <string name="voci_sezione">Bekannte Stimmen</string>
+    <string name="voci_spiegazione">Die in Argo auf dem Computer gewählten Personen (Stimmen › Für Telefon) werden in Terminen erkannt und beim Namen genannt. Die Stimmabdrücke bleiben verschlüsselt nur auf diesem Telefon und gelangen nie in Pakete.</string>
+    <string name="voci_presenti">%1$d Stimmen vom Computer: %2$s</string>
+    <string name="voci_nessuna">Keine bekannten Stimmen. Sie kommen bei der nächsten Synchronisierung vom Computer, falls du sie gewählt hast.</string>
+    <string name="voci_elimina">Stimmen vom Telefon löschen</string>
 </resources>

@@ -5,17 +5,21 @@ Versioni: `versionName` (semver) + build `AAAAMMGG.HHMM` (ora di Roma).
 
 ## [0.5.0] · build (al prossimo invio)
 
-Il telefono Android si collega ad Argo sul computer (Mac o Windows) come l'iPhone: inquadri un QR una volta e gli incontri arrivano da soli.
+Il telefono Android si collega ad Argo sul computer (Mac o Windows) come l'iPhone: inquadri un QR una volta e gli incontri arrivano da soli. E ora riconosce chi parla.
 
 ### Aggiunto
 - **Argo sul computer**: in Impostazioni › «Argo sul computer» tocca «Collega» e inquadra il QR che Argo mostra con «Collega telefono…». Il collegamento è cifrato e verificato con l'impronta del certificato del computer; il segreto resta nel Keystore del telefono.
 - **Invio automatico**: quando un incontro è trascritto, o quando riapri l'elenco, Argo lo manda al computer se è raggiungibile in rete locale. Il computer viene ritrovato anche se cambia indirizzo (Bonjour/DNS-SD).
 - **Promemoria in elenco**: una striscia ti dice quanti incontri sono ancora solo sul telefono; toccala per collegare o per inviare subito.
+- **Chi parla**: dopo la trascrizione il telefono divide le voci (Parlante 1, 2…), tutto sul dispositivo.
+- **Voci note**: le persone scelte su Argo sul computer (Voci › Per telefono, con il consenso) arrivano col Ponte e vengono chiamate per nome negli incontri. Le impronte restano cifrate solo sul telefono; in Impostazioni › Voci note vedi chi c'è e puoi eliminarle.
 
 ### Da provare
 - Sul computer aggiorna Argo e apri «Collega telefono…»; sul telefono Impostazioni › Argo sul computer › Collega, inquadra il QR
 - Registra un incontro breve: a trascrizione finita deve comparire sul computer
 - Spegni il Wi-Fi, registra, riaccendilo e riapri l'elenco: l'incontro parte da solo
+- Registra una chiacchierata a due voci: nella trascrizione devono comparire Parlante 1 e Parlante 2
+- Con voci scelte sul computer: dopo la sincronizzazione, Impostazioni › Voci note le elenca e negli incontri compaiono i nomi
 
 ## [0.4.1] · build 20261130.0315
 

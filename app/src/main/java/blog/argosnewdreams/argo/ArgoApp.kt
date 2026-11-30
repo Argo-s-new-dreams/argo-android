@@ -45,6 +45,9 @@ class ArgoApp : Application() {
     /** Ponte con Argo sul computer (rete locale, cifrato, come Argo per iPhone). */
     lateinit var ponte: Ponte
         private set
+    /** Voci note scelte su Argo desktop (arrivano dal Ponte). */
+    lateinit var voci: blog.argosnewdreams.argo.voci.ArchivioAnagrafe
+        private set
 
     val nomeApp: String get() = Testi.t(R.string.nome_app_versione, BuildConfig.VERSION_NAME)
 
@@ -59,6 +62,12 @@ class ArgoApp : Application() {
         if (!sincronizzazione.tryLock()) return null
         try {
             ponte.stato()
+            // Prima le voci note (servono alle prossime elaborazioni), poi gli incontri pronti
+            val (anagrafe, spento) = ponte.scaricaAnagrafe()
+            when {
+                anagrafe != null -> runCatching { voci.importa(anagrafe) }
+                spento -> voci.elimina()
+            }
             val pronti = archivio.incontri.value.filter {
                 it.inviatoAdArgo == null && it.id !in elaborazione.fasi.value &&
                     (it.stato == StatoIncontro.TRASCRITTO || it.stato == StatoIncontro.COMPLETATO)
@@ -99,7 +108,8 @@ class ArgoApp : Application() {
         archivio = Archivio(filesDir)
         impostazioni = Impostazioni(this)
         modelloLocale = ModelloLocale(this, ambito)
-        elaborazione = Elaborazione(archivio, impostazioni, modelloLocale, assets, ambito)
+        voci = blog.argosnewdreams.argo.voci.ArchivioAnagrafe(this)
+        elaborazione = Elaborazione(archivio, impostazioni, modelloLocale, assets, ambito, voci)
         registrazione = RegistrazioneInCorso(this, archivio, elaborazione, ambito)
         modelloLive = ModelloLive(this, ambito)
         live = SessioneLive(this, archivio, modelloLive, modelloLocale, ambito)

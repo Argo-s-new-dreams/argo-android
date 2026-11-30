@@ -268,4 +268,12 @@
     <string name="ponte_solo_sul_telefono">%1$d reuniones están solo en el teléfono. Conecta Argo en el ordenador para tenerlas allí sin enviarlas a mano.</string>
     <string name="ponte_attendi_computer">%1$d reuniones esperan a «%2$s»: se envían solas cuando el ordenador está accesible.</string>
     <string name="ponte_inviato_il">Enviado a Argo en el ordenador</string>
+    <string name="fase_divido_voci">Separo las voces…</string>
+    <string name="fase_divido_voci_percento">Separo las voces… %1$d%%</string>
+    <string name="avviso_voci_non_divise">Voces no separadas (%1$s). La transcripción está igualmente.</string>
+    <string name="voci_sezione">Voces conocidas</string>
+    <string name="voci_spiegazione">Las personas elegidas en Argo en el ordenador (Voces › Para teléfono) se reconocen en las reuniones y se llaman por su nombre. Las huellas quedan cifradas solo en este teléfono y nunca van en los paquetes.</string>
+    <string name="voci_presenti">%1$d voces del ordenador: %2$s</string>
+    <string name="voci_nessuna">Ninguna voz conocida. Llegan del ordenador en la próxima sincronización, si las elegiste.</string>
+    <string name="voci_elimina">Eliminar las voces del teléfono</string>
 </resources>

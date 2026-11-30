@@ -79,6 +79,9 @@ fun ImpostazioniScreen(app: ArgoApp, indietro: () -> Unit, collega: () -> Unit =
             Sezione(stringResource(R.string.ponte_sezione))
             PonteRiga(app, collega)
 
+            Sezione(stringResource(R.string.voci_sezione))
+            VociRiga(app)
+
             Sezione(stringResource(R.string.lingua_predefinita))
             MotoreTrascrizione.lingueProposte.forEach { codice ->
                 Scelta(MotoreTrascrizione.nomeLingua(codice), null, codice == lingua) { imp.impostaLingua(codice) }
@@ -149,6 +152,21 @@ private fun PonteRiga(app: ArgoApp, collega: () -> Unit) {
             androidx.compose.material3.OutlinedButton(onClick = { app.ponte.scollega(); esito = null }) { Text(stringResource(R.string.ponte_scollega)) }
         }
         esito?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+/** Voci note arrivate da Argo desktop: quante e chi, e come toglierle dal telefono. */
+@Composable
+private fun VociRiga(app: ArgoApp) {
+    val abbinamento by app.ponte.abbinamento.collectAsState()
+    var anagrafe by androidx.compose.runtime.remember(abbinamento?.ultimaSincronizzazione) { androidx.compose.runtime.mutableStateOf(app.voci.carica()) }
+    Text(stringResource(R.string.voci_spiegazione), style = MaterialTheme.typography.bodySmall, color = Argo.colori.tenue)
+    val a = anagrafe
+    if (a == null || a.voci.isEmpty()) {
+        Text(stringResource(R.string.voci_nessuna), style = MaterialTheme.typography.bodyMedium)
+    } else {
+        Text(stringResource(R.string.voci_presenti, a.voci.size, a.voci.joinToString(", ") { it.nome }), style = MaterialTheme.typography.bodyMedium)
+        androidx.compose.material3.OutlinedButton(onClick = { app.voci.elimina(); anagrafe = null }) { Text(stringResource(R.string.voci_elimina)) }
     }
 }
 

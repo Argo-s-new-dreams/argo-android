@@ -271,4 +271,12 @@
     <string name="ponte_solo_sul_telefono">%1$d incontri sono solo sul telefono. Collega Argo sul computer per averli lì senza inviarli a mano.</string>
     <string name="ponte_attendi_computer">%1$d incontri aspettano «%2$s»: si inviano da soli quando il computer è raggiungibile.</string>
     <string name="ponte_inviato_il">Inviato ad Argo sul computer</string>
+    <string name="fase_divido_voci">Divido le voci…</string>
+    <string name="fase_divido_voci_percento">Divido le voci… %1$d%%</string>
+    <string name="avviso_voci_non_divise">Voci non divise (%1$s). La trascrizione c\'è comunque.</string>
+    <string name="voci_sezione">Voci note</string>
+    <string name="voci_spiegazione">Le persone scelte su Argo sul computer (Voci › Per telefono) vengono riconosciute negli incontri e chiamate per nome. Le impronte restano cifrate solo su questo telefono e non finiscono mai nei pacchetti.</string>
+    <string name="voci_presenti">%1$d voci dal computer: %2$s</string>
+    <string name="voci_nessuna">Nessuna voce nota. Arrivano dal computer alla prossima sincronizzazione, se le hai scelte.</string>
+    <string name="voci_elimina">Elimina le voci dal telefono</string>
 </resources>
