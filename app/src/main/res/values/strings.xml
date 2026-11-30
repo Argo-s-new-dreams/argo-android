@@ -281,4 +281,14 @@
     <string name="voci_elimina">Elimina le voci dal telefono</string>
     <string name="ponte_attendo_computer">Il computer %1$s non accetta connessioni dal telefono: con Argo aperto qui, sarà lui a venire a prendere gli incontri.</string>
     <string name="ponte_attesa_inversa">Il computer non accetta connessioni dal telefono (firewall). Lascia aperte questa schermata e la finestra del QR: Argo sul computer sta cercando il telefono in rete…</string>
+    <string name="onedrive_inviati">%1$d incontri lasciati su OneDrive, cifrati: il computer li prende appena è acceso.</string>
+    <string name="onedrive_titolo">Riserva OneDrive</string>
+    <string name="onedrive_spiegazione">Quando il computer non è in rete con il telefono, gli incontri vanno nella cartella di Argo sul tuo OneDrive, cifrati con una chiave che conoscono solo questo telefono e il computer. Le impronte vocali non passano mai di lì. Usa lo stesso account Microsoft del computer.</string>
+    <string name="onedrive_accedi">Accedi a Microsoft</string>
+    <string name="onedrive_codice">Apri %2$s e inserisci il codice %1$s (già copiato), poi accedi con il tuo account di lavoro.</string>
+    <string name="onedrive_apri">Copia il codice e apri</string>
+    <string name="onedrive_annulla">Annulla</string>
+    <string name="onedrive_collegato">Attiva con %1$s</string>
+    <string name="onedrive_esci">Esci da OneDrive</string>
+    <string name="onedrive_non_disponibile">Per usarla, attiva la riserva OneDrive su Argo sul computer (Incontri › Telefoni collegati) e ricollega il telefono con il QR.</string>
 </resources>

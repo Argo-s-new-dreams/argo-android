@@ -152,6 +152,46 @@ private fun PonteRiga(app: ArgoApp, collega: () -> Unit) {
             androidx.compose.material3.OutlinedButton(onClick = { app.ponte.scollega(); esito = null }) { Text(stringResource(R.string.ponte_scollega)) }
         }
         esito?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        OneDriveRiga(app, abb.tenant, abb.client)
+    }
+}
+
+/** Riserva OneDrive: accesso con codice (Microsoft Entra), stato, uscita. */
+@Composable
+private fun OneDriveRiga(app: ArgoApp, tenant: String?, client: String?) {
+    val stato by app.oneDrive.stato.collectAsState()
+    val ambito = androidx.compose.runtime.rememberCoroutineScope()
+    val contesto = androidx.compose.ui.platform.LocalContext.current
+    Text(stringResource(R.string.onedrive_titolo), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.onedrive_spiegazione), style = MaterialTheme.typography.bodySmall, color = Argo.colori.tenue)
+    when (val s = stato) {
+        is blog.argosnewdreams.argo.ponte.OneDriveTelefono.Stato.Collegato -> {
+            Text(stringResource(R.string.onedrive_collegato, s.account), style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.material3.OutlinedButton(onClick = { app.oneDrive.esci() }) { Text(stringResource(R.string.onedrive_esci)) }
+        }
+        is blog.argosnewdreams.argo.ponte.OneDriveTelefono.Stato.InAccesso -> {
+            Text(stringResource(R.string.onedrive_codice, s.codice, s.indirizzo), style = MaterialTheme.typography.bodyLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.Button(onClick = {
+                    runCatching {
+                        val gestore = contesto.getSystemService(android.content.ClipboardManager::class.java)
+                        gestore?.setPrimaryClip(android.content.ClipData.newPlainText("codice", s.codice))
+                        contesto.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(s.indirizzo)))
+                    }
+                }) { Text(stringResource(R.string.onedrive_apri)) }
+                androidx.compose.material3.OutlinedButton(onClick = { app.oneDrive.annulla() }) { Text(stringResource(R.string.onedrive_annulla)) }
+            }
+        }
+        else -> {
+            if (s is blog.argosnewdreams.argo.ponte.OneDriveTelefono.Stato.Errore) Text(s.messaggio, style = MaterialTheme.typography.bodySmall)
+            if (tenant != null && client != null) {
+                androidx.compose.material3.OutlinedButton(onClick = { ambito.launch { app.oneDrive.accedi(tenant, client) } }) {
+                    Text(stringResource(R.string.onedrive_accedi))
+                }
+            } else {
+                Text(stringResource(R.string.onedrive_non_disponibile), style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
 

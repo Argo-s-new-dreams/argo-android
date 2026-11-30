@@ -278,4 +278,14 @@
     <string name="voci_elimina">Delete voices from the phone</string>
     <string name="ponte_attendo_computer">%1$s does not accept connections from the phone: with Argo open here, it will come and fetch the meetings.</string>
     <string name="ponte_attesa_inversa">The computer does not accept connections from the phone (firewall). Keep this screen and the QR window open: Argo on the computer is looking for the phone on the network…</string>
+    <string name="onedrive_inviati">%1$d meetings left on OneDrive, encrypted: the computer will collect them as soon as it is on.</string>
+    <string name="onedrive_titolo">OneDrive fallback</string>
+    <string name="onedrive_spiegazione">When the computer is not on the network with the phone, meetings go to Argo\'s folder on your OneDrive, encrypted with a key known only to this phone and the computer. Voiceprints never go there. Use the same Microsoft account as the computer.</string>
+    <string name="onedrive_accedi">Sign in to Microsoft</string>
+    <string name="onedrive_codice">Open %2$s and enter the code %1$s (already copied), then sign in with your work account.</string>
+    <string name="onedrive_apri">Copy the code and open</string>
+    <string name="onedrive_annulla">Cancel</string>
+    <string name="onedrive_collegato">On with %1$s</string>
+    <string name="onedrive_esci">Sign out of OneDrive</string>
+    <string name="onedrive_non_disponibile">To use it, turn on the OneDrive fallback in Argo on the computer (Meetings › Connected phones) and reconnect the phone with the QR.</string>
 </resources>

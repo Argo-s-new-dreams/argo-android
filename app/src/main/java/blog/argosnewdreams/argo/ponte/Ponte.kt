@@ -66,12 +66,16 @@ data class AbbinamentoPonte(
     val collegato: Long,
     val ultimaSincronizzazione: Long? = null,
     val id: String? = null,
+    /** App Entra del computer per la riserva OneDrive (identificativi pubblici, dal QR). */
+    val tenant: String? = null,
+    val client: String? = null,
 )
 
 class ErrorePonte(messaggio: String, val irraggiungibile: Boolean = false) : Exception(messaggio)
 
 /** Contenuto del QR: «argo-ponte:» + JSON {v, n, p, h, f, c, i}. */
-data class ContenutoQR(val nome: String, val porta: Int, val indirizzi: List<String>, val impronta: String, val codice: String, val id: String?) {
+data class ContenutoQR(val nome: String, val porta: Int, val indirizzi: List<String>, val impronta: String, val codice: String, val id: String?,
+                       val tenant: String? = null, val client: String? = null) {
     companion object {
         fun leggi(testo: String): ContenutoQR? {
             if (!testo.startsWith("argo-ponte:")) return null
@@ -85,6 +89,8 @@ data class ContenutoQR(val nome: String, val porta: Int, val indirizzi: List<Str
                     impronta = o["f"]!!.jsonPrimitive.content,
                     codice = o["c"]!!.jsonPrimitive.content,
                     id = o["i"]?.jsonPrimitive?.contentOrNull,
+                    tenant = o["t"]?.jsonPrimitive?.contentOrNull,
+                    client = o["a"]?.jsonPrimitive?.contentOrNull,
                 )
             }.getOrNull()
         }
@@ -117,7 +123,8 @@ class Ponte(private val context: Context) {
      */
     suspend fun abbina(testoQR: String, nomeTelefono: String, telefono: JsonObject? = null): AbbinamentoPonte {
         val qr = ContenutoQR.leggi(testoQR) ?: throw ErrorePonte(Testi.t(R.string.ponte_qr_non_valido))
-        var nuovo = AbbinamentoPonte(qr.nome, qr.porta, qr.indirizzi, qr.impronta, System.currentTimeMillis(), id = qr.id)
+        var nuovo = AbbinamentoPonte(qr.nome, qr.porta, qr.indirizzi, qr.impronta, System.currentTimeMillis(), id = qr.id,
+            tenant = qr.tenant, client = qr.client)
         val corpo = buildJsonObject {
             put("codice", qr.codice); put("nome", nomeTelefono)
             telefono?.let { put("telefono", it) }
@@ -163,7 +170,8 @@ class Ponte(private val context: Context) {
     fun completaInverso(attesa: AttesaInversa, segreto: String, nomeComputer: String?, idComputer: String?) {
         Cassaforte.salva(preferenze, segreto)
         salvaAbbinamento(AbbinamentoPonte(nomeComputer?.take(60) ?: attesa.qr.nome, attesa.qr.porta, attesa.qr.indirizzi,
-            attesa.qr.impronta, System.currentTimeMillis(), id = idComputer ?: attesa.qr.id))
+            attesa.qr.impronta, System.currentTimeMillis(), id = idComputer ?: attesa.qr.id,
+            tenant = attesa.qr.tenant, client = attesa.qr.client))
         _attesa.value = null
     }
 

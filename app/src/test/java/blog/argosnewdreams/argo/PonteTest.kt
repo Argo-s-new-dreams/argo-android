@@ -3,6 +3,7 @@ package blog.argosnewdreams.argo
 import blog.argosnewdreams.argo.ponte.ContenutoQR
 import blog.argosnewdreams.argo.ponte.PinningPonte
 import blog.argosnewdreams.argo.ponte.ServerTelefono
+import blog.argosnewdreams.argo.ponte.OneDriveTelefono
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -45,5 +46,25 @@ class PonteTest {
         assertEquals("72d95cab94e650ee28f092cfa6aaa1225b0fa8d807fb07d491424d8b7744b58e", ServerTelefono.hmacHex("codice", "impronta"))
         // hashlib.sha256(segreto).hexdigest(): ciò che il computer conserva (ponte._hash)
         assertEquals("5567ecdea32955e7db7b34381a0fe4c38003bfe44915795c6d67dd5c58d173e1", ServerTelefono.sha256Hex("segreto"))
+    }
+
+    @Test fun oneDriveComeIlComputer() {
+        // Cifrato da ponte_onedrive.cifra(b"ciao Argo", sha256("segreto"), percorso) su Argo desktop
+        val hash = "5567ecdea32955e7db7b34381a0fe4c38003bfe44915795c6d67dd5c58d173e1"
+        val percorso = "argo-ponte/tel/incontri/x.argo"
+        val dalComputer = "4152474f313556d2ad9021fe5f9e77e8224bb8fd8dbc774227e9f39450220c83e1c56a4b80984cb936fd"
+            .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        assertEquals("ciao Argo", OneDriveTelefono.decifra(dalComputer, hash, percorso).decodeToString())
+        val mio = OneDriveTelefono.cifra("riunione".toByteArray(), hash, percorso)
+        assertEquals("riunione", OneDriveTelefono.decifra(mio, hash, percorso).decodeToString())
+        // Il percorso è autenticato: un file spostato non si apre
+        val spostato = runCatching { OneDriveTelefono.decifra(mio, hash, "argo-ponte/tel/incontri/y.argo") }
+        org.junit.Assert.assertTrue(spostato.isFailure)
+    }
+
+    @Test fun qrConOneDrive() {
+        val qr = ContenutoQR.leggi("""argo-ponte:{"v":1,"n":"PC","p":1,"h":[],"f":"x","c":"1","t":"tenant-di-prova","a":"client-di-prova"}""")!!
+        assertEquals("tenant-di-prova", qr.tenant)
+        assertEquals("client-di-prova", qr.client)
     }
 }

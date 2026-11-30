@@ -78,6 +78,34 @@ class ArgoApp : Application() {
         }
     }.getOrNull()
 
+    /** Riserva OneDrive del Ponte (quando telefono e computer non si vedono in rete locale). */
+    lateinit var oneDrive: blog.argosnewdreams.argo.ponte.OneDriveTelefono
+        private set
+
+    /** Lascia su OneDrive, cifrati, gli incontri pronti. Restituisce quanti. */
+    private suspend fun inviaConOneDrive(pronti: List<blog.argosnewdreams.argo.modello.Incontro>): Int {
+        val hash = ponte.hashSegreto() ?: return 0
+        val cartella = java.io.File(cacheDir, "ponte-onedrive").apply { deleteRecursively(); mkdirs() }
+        var n = 0
+        for (incontro in pronti) {
+            val zip = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                Esportatore.pacchetto(incontro, archivio.cartellaFoto(incontro.id), cartella, nomeApp)
+            }
+            try {
+                val percorso = "argo-ponte/${serverTelefono.id}/incontri/${incontro.id}.argo"
+                val dati = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    blog.argosnewdreams.argo.ponte.OneDriveTelefono.cifra(zip.readBytes(), hash, percorso)
+                }
+                oneDrive.carica(percorso, dati)
+            } finally {
+                zip.delete()
+            }
+            archivio.aggiorna(incontro.id) { it.copy(inviatoAdArgo = System.currentTimeMillis()) }
+            n++
+        }
+        return n
+    }
+
     /** Voci note scelte su Argo desktop (arrivano dal Ponte). */
     lateinit var voci: blog.argosnewdreams.argo.voci.ArchivioAnagrafe
         private set
@@ -123,6 +151,12 @@ class ArgoApp : Application() {
                 else -> null
             }
         } catch (e: ErrorePonte) {
+            // Computer non raggiungibile in rete locale: riserva OneDrive, se collegata
+            if (e.irraggiungibile && oneDrive.collegato) {
+                val pronti = incontriPronti()
+                val n = runCatching { inviaConOneDrive(pronti) }.getOrElse { errore -> return if (manuale) errore.message else null }
+                if (n > 0 || manuale) return Testi.t(R.string.onedrive_inviati, n)
+            }
             return when {
                 e.irraggiungibile && !manuale -> null
                 // Firewall del computer chiuso: col Ponte inverso è lui a venire a prendere gli incontri
@@ -149,6 +183,7 @@ class ArgoApp : Application() {
         modelloLive = ModelloLive(this, ambito)
         live = SessioneLive(this, archivio, modelloLive, modelloLocale, ambito)
         ponte = Ponte(this)
+        oneDrive = blog.argosnewdreams.argo.ponte.OneDriveTelefono(this)
         serverTelefono = blog.argosnewdreams.argo.ponte.ServerTelefono(this, ponte, object : blog.argosnewdreams.argo.ponte.ServerTelefono.Servizi {
             override fun pronti() = incontriPronti().map { it.id to it.titoloMostrato }
             override fun pacchetto(id: String): java.io.File? {

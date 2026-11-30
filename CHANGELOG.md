@@ -12,6 +12,7 @@ Il telefono Android si collega ad Argo sul computer (Mac o Windows) come l'iPhon
 - **Invio automatico**: quando un incontro è trascritto, o quando riapri l'elenco, Argo lo manda al computer se è raggiungibile in rete locale. Il computer viene ritrovato anche se cambia indirizzo (Bonjour/DNS-SD).
 - **Promemoria in elenco**: una striscia ti dice quanti incontri sono ancora solo sul telefono; toccala per collegare o per inviare subito.
 - **Anche con il firewall del computer chiuso**: mentre Argo è aperto sul telefono, è il computer (Argo 20261130.1331 o successivo) a cercarlo in rete e a prendere gli incontri. Se all'abbinamento il computer non risponde, il telefono resta in attesa e il collegamento lo completa il computer, con la finestra del QR aperta.
+- **Riserva OneDrive**: quando telefono e computer non si vedono in rete (dal cliente, in 4G), gli incontri vanno nella cartella di Argo sul tuo OneDrive, cifrati con una chiave che conoscono solo telefono e computer, e il computer li prende appena può. Si attiva su Argo sul computer (serve la versione 20261130.1337), poi qui in Impostazioni › Argo sul computer › Accedi a Microsoft, con un codice. Le impronte vocali non passano mai di lì.
 - **Chi parla**: dopo la trascrizione il telefono divide le voci (Parlante 1, 2…), tutto sul dispositivo.
 - **Voci note**: le persone scelte su Argo sul computer (Voci › Per telefono, con il consenso) arrivano col Ponte e vengono chiamate per nome negli incontri. Le impronte restano cifrate solo sul telefono; in Impostazioni › Voci note vedi chi c'è e puoi eliminarle.
 
@@ -20,6 +21,7 @@ Il telefono Android si collega ad Argo sul computer (Mac o Windows) come l'iPhon
 - Registra un incontro breve: a trascrizione finita deve comparire sul computer
 - Spegni il Wi-Fi, registra, riaccendilo e riapri l'elenco: l'incontro parte da solo
 - Su un PC Windows aziendale (rete Pubblica o firewall chiuso): abbina con il QR e aspetta con le due finestre aperte; poi registra un incontro e tieni Argo aperto sul telefono: entro mezzo minuto compare sul computer
+- Riserva OneDrive: attivala sul computer, ricollega con il QR, accedi a Microsoft dal telefono; registra in 4G e sincronizza: l'incontro arriva sul computer entro un minuto da quando è acceso
 - Registra una chiacchierata a due voci: nella trascrizione devono comparire Parlante 1 e Parlante 2
 - Con voci scelte sul computer: dopo la sincronizzazione, Impostazioni › Voci note le elenca e negli incontri compaiono i nomi
 

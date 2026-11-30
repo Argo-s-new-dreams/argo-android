@@ -278,4 +278,14 @@
     <string name="voci_elimina">Stimmen vom Telefon löschen</string>
     <string name="ponte_attendo_computer">%1$s nimmt keine Verbindungen vom Telefon an: Solange Argo hier offen ist, holt er die Termine selbst ab.</string>
     <string name="ponte_attesa_inversa">Der Computer nimmt keine Verbindungen vom Telefon an (Firewall). Lass diesen Bildschirm und das QR-Fenster offen: Argo auf dem Computer sucht das Telefon im Netzwerk…</string>
+    <string name="onedrive_inviati">%1$d Termine verschlüsselt auf OneDrive abgelegt: der Computer holt sie, sobald er an ist.</string>
+    <string name="onedrive_titolo">OneDrive-Reserve</string>
+    <string name="onedrive_spiegazione">Wenn der Computer nicht im selben Netz wie das Telefon ist, gehen die Termine in den Argo-Ordner auf deinem OneDrive, verschlüsselt mit einem Schlüssel, den nur dieses Telefon und der Computer kennen. Stimmabdrücke gehen nie dorthin. Verwende dasselbe Microsoft-Konto wie am Computer.</string>
+    <string name="onedrive_accedi">Bei Microsoft anmelden</string>
+    <string name="onedrive_codice">Öffne %2$s und gib den Code %1$s ein (bereits kopiert), dann melde dich mit deinem Arbeitskonto an.</string>
+    <string name="onedrive_apri">Code kopieren und öffnen</string>
+    <string name="onedrive_annulla">Abbrechen</string>
+    <string name="onedrive_collegato">Aktiv mit %1$s</string>
+    <string name="onedrive_esci">Von OneDrive abmelden</string>
+    <string name="onedrive_non_disponibile">Um sie zu nutzen, schalte die OneDrive-Reserve in Argo auf dem Computer ein (Termine › Verbundene Telefone) und verbinde das Telefon erneut mit dem QR.</string>
 </resources>
