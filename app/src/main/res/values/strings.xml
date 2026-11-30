@@ -245,4 +245,30 @@
     <string name="notifica_live_testo">Tutto sul telefono · tocca per tornare alla conversazione</string>
     <string name="azioni_crm_in_coda">Azioni per il CRM · in coda</string>
     <string name="azioni_crm_spiegazione">Le hai dettate a Peppino. Invia l\'incontro ad Argo sul computer: lì le controlli e le confermi prima che vadano in Dynamics.</string>
+
+    <!-- Ponte con Argo sul computer -->
+    <string name="ponte_qr_non_valido">Questo non è il QR di Argo: sul computer apri Incontri › Collega telefono.</string>
+    <string name="ponte_non_collegato">Nessun computer collegato.</string>
+    <string name="ponte_irraggiungibile">Non raggiungo Argo sul computer: deve essere aperto e sulla stessa rete.</string>
+    <string name="ponte_risposta">Risposta inattesa da Argo sul computer.</string>
+    <string name="ponte_errore_http">Argo sul computer ha risposto con errore %1$d.</string>
+    <string name="ponte_inviato_uno">1 incontro inviato ad Argo su «%1$s».</string>
+    <string name="ponte_inviati">%1$d incontri inviati ad Argo su «%2$s».</string>
+    <string name="ponte_niente_da_inviare">«%1$s» è raggiungibile: niente di nuovo da inviare.</string>
+    <string name="ponte_sezione">Argo sul computer</string>
+    <string name="ponte_spiegazione">Collega il telefono ad Argo sul Mac o sul PC Windows: gli incontri pronti passano da soli, cifrati, in rete locale. Niente cloud, niente email.</string>
+    <string name="ponte_collega">Collega al computer</string>
+    <string name="ponte_collegato_a">Collegato a «%1$s»</string>
+    <string name="ponte_ultima">Ultima sincronizzazione: %1$s</string>
+    <string name="ponte_mai">non ancora</string>
+    <string name="ponte_sincronizza">Sincronizza ora</string>
+    <string name="ponte_scollega">Scollega</string>
+    <string name="ponte_inquadra">Inquadra il QR</string>
+    <string name="ponte_inquadra_spiegazione">Sul computer apri Argo › Incontri › 📱 Collega telefono. Telefono e computer devono essere sulla stessa rete Wi-Fi.</string>
+    <string name="ponte_abbino">Collego il telefono…</string>
+    <string name="ponte_abbinato">Fatto: il telefono è collegato a «%1$s».</string>
+    <string name="ponte_serve_fotocamera">Per leggere il QR serve la fotocamera.</string>
+    <string name="ponte_solo_sul_telefono">%1$d incontri sono solo sul telefono. Collega Argo sul computer per averli lì senza inviarli a mano.</string>
+    <string name="ponte_attendi_computer">%1$d incontri aspettano «%2$s»: si inviano da soli quando il computer è raggiungibile.</string>
+    <string name="ponte_inviato_il">Inviato ad Argo sul computer</string>
 </resources>

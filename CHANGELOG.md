@@ -3,7 +3,21 @@
 Tutte le modifiche rilevanti di Argo per Android.
 Versioni: `versionName` (semver) + build `AAAAMMGG.HHMM` (ora di Roma).
 
-## [0.4.1] · build (al prossimo invio)
+## [0.5.0] · build (al prossimo invio)
+
+Il telefono Android si collega ad Argo sul computer (Mac o Windows) come l'iPhone: inquadri un QR una volta e gli incontri arrivano da soli.
+
+### Aggiunto
+- **Argo sul computer**: in Impostazioni › «Argo sul computer» tocca «Collega» e inquadra il QR che Argo mostra con «Collega telefono…». Il collegamento è cifrato e verificato con l'impronta del certificato del computer; il segreto resta nel Keystore del telefono.
+- **Invio automatico**: quando un incontro è trascritto, o quando riapri l'elenco, Argo lo manda al computer se è raggiungibile in rete locale. Il computer viene ritrovato anche se cambia indirizzo (Bonjour/DNS-SD).
+- **Promemoria in elenco**: una striscia ti dice quanti incontri sono ancora solo sul telefono; toccala per collegare o per inviare subito.
+
+### Da provare
+- Sul computer aggiorna Argo e apri «Collega telefono…»; sul telefono Impostazioni › Argo sul computer › Collega, inquadra il QR
+- Registra un incontro breve: a trascrizione finita deve comparire sul computer
+- Spegni il Wi-Fi, registra, riaccendilo e riapri l'elenco: l'incontro parte da solo
+
+## [0.4.1] · build 20261130.0315
 
 Peppino ti lascia finire, non perde il filo, suggerisce le azioni, ti ricorda cosa hai detto all'incontro e allega la relazione.
 

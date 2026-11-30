@@ -1,5 +1,6 @@
 package blog.argosnewdreams.argo.ui
 
+import kotlinx.coroutines.launch
 import blog.argosnewdreams.argo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -55,13 +56,22 @@ import blog.argosnewdreams.argo.modello.StatoIncontro
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ElencoScreen(app: ArgoApp, apriIncontro: (String) -> Unit, registra: () -> Unit, impostazioni: () -> Unit, live: () -> Unit) {
+fun ElencoScreen(app: ArgoApp, apriIncontro: (String) -> Unit, registra: () -> Unit, impostazioni: () -> Unit, live: () -> Unit, collega: () -> Unit = {}) {
     val incontri by app.archivio.incontri.collectAsState()
     val fasi by app.elaborazione.fasi.collectAsState()
     val attiva by app.registrazione.attiva.collectAsState()
     val durata by app.registrazione.durata.collectAsState()
+    val abbinamento by app.ponte.abbinamento.collectAsState()
+    val avvisi = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    // Ponte: ogni volta che l'elenco torna in primo piano, se il computer c'è gli incontri pronti partono da soli
+    androidx.lifecycle.compose.LifecycleResumeEffect(abbinamento?.impronta) {
+        app.ambito.launch { app.sincronizzaPonte()?.let { avvisi.showSnackbar(it) } }
+        onPauseOrDispose { }
+    }
+    val soloSulTelefono = incontri.count { it.inviatoAdArgo == null && (it.stato == blog.argosnewdreams.argo.modello.StatoIncontro.TRASCRITTO || it.stato == blog.argosnewdreams.argo.modello.StatoIncontro.COMPLETATO) }
 
     Scaffold(
+        snackbarHost = { androidx.compose.material3.SnackbarHost(avvisi) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.incontri)) },
@@ -90,6 +100,19 @@ fun ElencoScreen(app: ArgoApp, apriIncontro: (String) -> Unit, registra: () -> U
                         Spacer(Modifier.width(10.dp))
                         Text(stringResource(R.string.registrazione_in_corso_durata, Formato.durata(durata)), style = MaterialTheme.typography.bodyMedium)
                     }
+                }
+            }
+            if (soloSulTelefono > 0) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = { if (abbinamento == null) collega() else app.ambito.launch { app.sincronizzaPonte(manuale = true)?.let { avvisi.showSnackbar(it) } } }),
+                ) {
+                    Text(
+                        if (abbinamento == null) stringResource(R.string.ponte_solo_sul_telefono, soloSulTelefono)
+                        else stringResource(R.string.ponte_attendi_computer, soloSulTelefono, abbinamento?.nome ?: ""),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
                 }
             }
             if (incontri.isEmpty()) {

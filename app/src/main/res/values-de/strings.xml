@@ -242,4 +242,30 @@
     <string name="notifica_live_testo">Alles auf dem Telefon · tippen, um zum Gespräch zurückzukehren</string>
     <string name="azioni_crm_in_coda">CRM-Aktionen · eingereiht</string>
     <string name="azioni_crm_spiegazione">Du hast sie Peppino diktiert. Sende den Termin an Argo am Computer: Dort prüfst und bestätigst du sie, bevor sie in Dynamics landen.</string>
+
+    <!-- Ponte con Argo sul computer -->
+    <string name="ponte_qr_non_valido">Das ist nicht der QR-Code von Argo: Öffne auf dem Computer Treffen › Telefon verbinden.</string>
+    <string name="ponte_non_collegato">Kein Computer verbunden.</string>
+    <string name="ponte_irraggiungibile">Argo auf dem Computer ist nicht erreichbar: Es muss geöffnet und im selben Netzwerk sein.</string>
+    <string name="ponte_risposta">Unerwartete Antwort von Argo auf dem Computer.</string>
+    <string name="ponte_errore_http">Argo auf dem Computer hat mit Fehler %1$d geantwortet.</string>
+    <string name="ponte_inviato_uno">1 Treffen an Argo auf «%1$s» gesendet.</string>
+    <string name="ponte_inviati">%1$d Treffen an Argo auf «%2$s» gesendet.</string>
+    <string name="ponte_niente_da_inviare">«%1$s» ist erreichbar: nichts Neues zu senden.</string>
+    <string name="ponte_sezione">Argo auf dem Computer</string>
+    <string name="ponte_spiegazione">Verbinde das Telefon mit Argo auf dem Mac oder Windows-PC: Fertige Treffen gehen von selbst hinüber, verschlüsselt, im lokalen Netzwerk. Keine Cloud, keine E-Mail.</string>
+    <string name="ponte_collega">Mit Computer verbinden</string>
+    <string name="ponte_collegato_a">Verbunden mit «%1$s»</string>
+    <string name="ponte_ultima">Letzte Synchronisierung: %1$s</string>
+    <string name="ponte_mai">noch nicht</string>
+    <string name="ponte_sincronizza">Jetzt synchronisieren</string>
+    <string name="ponte_scollega">Trennen</string>
+    <string name="ponte_inquadra">QR-Code scannen</string>
+    <string name="ponte_inquadra_spiegazione">Öffne auf dem Computer Argo › Treffen › 📱 Telefon verbinden. Telefon und Computer müssen im selben WLAN sein.</string>
+    <string name="ponte_abbino">Telefon wird verbunden…</string>
+    <string name="ponte_abbinato">Fertig: Das Telefon ist mit «%1$s» verbunden.</string>
+    <string name="ponte_serve_fotocamera">Zum Lesen des QR-Codes wird die Kamera benötigt.</string>
+    <string name="ponte_solo_sul_telefono">%1$d Treffen sind nur auf dem Telefon. Verbinde Argo auf dem Computer, um sie dort ohne manuelles Senden zu haben.</string>
+    <string name="ponte_attendi_computer">%1$d Treffen warten auf «%2$s»: Sie werden automatisch gesendet, sobald der Computer erreichbar ist.</string>
+    <string name="ponte_inviato_il">An Argo auf dem Computer gesendet</string>
 </resources>

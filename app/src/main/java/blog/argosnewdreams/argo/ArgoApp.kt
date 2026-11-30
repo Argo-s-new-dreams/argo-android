@@ -1,5 +1,8 @@
 package blog.argosnewdreams.argo
 
+import blog.argosnewdreams.argo.esporta.Esportatore
+import blog.argosnewdreams.argo.ponte.ErrorePonte
+import blog.argosnewdreams.argo.ponte.Ponte
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -39,8 +42,55 @@ class ArgoApp : Application() {
     /** Argo Live (laboratorio): una conversazione per tutta l'app, anche con la schermata chiusa. */
     lateinit var live: SessioneLive
         private set
+    /** Ponte con Argo sul computer (rete locale, cifrato, come Argo per iPhone). */
+    lateinit var ponte: Ponte
+        private set
 
     val nomeApp: String get() = Testi.t(R.string.nome_app_versione, BuildConfig.VERSION_NAME)
+
+    private val sincronizzazione = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * Ponte: se il computer abbinato risponde, gli manda gli incontri pronti (trascritti o con relazione) non ancora
+     * inviati. Silenziosa se il computer non c'è. Restituisce il messaggio da mostrare, o null.
+     */
+    suspend fun sincronizzaPonte(manuale: Boolean = false): String? {
+        if (ponte.abbinamento.value == null) return null
+        if (!sincronizzazione.tryLock()) return null
+        try {
+            ponte.stato()
+            val pronti = archivio.incontri.value.filter {
+                it.inviatoAdArgo == null && it.id !in elaborazione.fasi.value &&
+                    (it.stato == StatoIncontro.TRASCRITTO || it.stato == StatoIncontro.COMPLETATO)
+            }
+            val cartella = java.io.File(cacheDir, "ponte").apply { deleteRecursively(); mkdirs() }
+            for (incontro in pronti) {
+                val zip = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    Esportatore.pacchetto(incontro, archivio.cartellaFoto(incontro.id), cartella, nomeApp)
+                }
+                try {
+                    ponte.inviaPacchetto(zip)
+                } finally {
+                    zip.delete()
+                }
+                archivio.aggiorna(incontro.id) { it.copy(inviatoAdArgo = System.currentTimeMillis()) }
+            }
+            ponte.segnaSincronizzazione()
+            val nome = ponte.abbinamento.value?.nome ?: ""
+            return when {
+                pronti.size == 1 -> Testi.t(R.string.ponte_inviato_uno, nome)
+                pronti.size > 1 -> Testi.t(R.string.ponte_inviati, pronti.size, nome)
+                manuale -> Testi.t(R.string.ponte_niente_da_inviare, nome)
+                else -> null
+            }
+        } catch (e: ErrorePonte) {
+            return if (e.irraggiungibile && !manuale) null else e.message
+        } catch (e: Exception) {
+            return e.message ?: e.javaClass.simpleName
+        } finally {
+            sincronizzazione.unlock()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -53,11 +103,15 @@ class ArgoApp : Application() {
         registrazione = RegistrazioneInCorso(this, archivio, elaborazione, ambito)
         modelloLive = ModelloLive(this, ambito)
         live = SessioneLive(this, archivio, modelloLive, modelloLocale, ambito)
+        ponte = Ponte(this)
         creaCanaleNotifiche()
         // Elaborazione in corso → servizio in primo piano con la fase nell'avviso; finita → via.
         ambito.launch {
             elaborazione.fasi.collect { fasi ->
-                if (fasi.isEmpty()) ServizioElaborazione.ferma(this@ArgoApp)
+                if (fasi.isEmpty()) {
+                    ServizioElaborazione.ferma(this@ArgoApp)
+                    sincronizzaPonte()   // un incontro appena pronto parte subito, se il computer c'è
+                }
                 else ServizioElaborazione.aggiorna(this@ArgoApp, fasi.values.first())
             }
         }

@@ -242,4 +242,30 @@
     <string name="notifica_live_testo">All on the phone · tap to return to the conversation</string>
     <string name="azioni_crm_in_coda">CRM actions · queued</string>
     <string name="azioni_crm_spiegazione">You dictated them to Peppino. Send the meeting to Argo on the computer: there you check and confirm them before they go to Dynamics.</string>
+
+    <!-- Ponte con Argo sul computer -->
+    <string name="ponte_qr_non_valido">This is not Argo\'s QR code: on the computer open Meetings › Connect phone.</string>
+    <string name="ponte_non_collegato">No computer connected.</string>
+    <string name="ponte_irraggiungibile">Can\'t reach Argo on the computer: it must be open and on the same network.</string>
+    <string name="ponte_risposta">Unexpected response from Argo on the computer.</string>
+    <string name="ponte_errore_http">Argo on the computer replied with error %1$d.</string>
+    <string name="ponte_inviato_uno">1 meeting sent to Argo on «%1$s».</string>
+    <string name="ponte_inviati">%1$d meetings sent to Argo on «%2$s».</string>
+    <string name="ponte_niente_da_inviare">«%1$s» is reachable: nothing new to send.</string>
+    <string name="ponte_sezione">Argo on your computer</string>
+    <string name="ponte_spiegazione">Connect the phone to Argo on your Mac or Windows PC: finished meetings move across on their own, encrypted, over the local network. No cloud, no email.</string>
+    <string name="ponte_collega">Connect to computer</string>
+    <string name="ponte_collegato_a">Connected to «%1$s»</string>
+    <string name="ponte_ultima">Last sync: %1$s</string>
+    <string name="ponte_mai">not yet</string>
+    <string name="ponte_sincronizza">Sync now</string>
+    <string name="ponte_scollega">Disconnect</string>
+    <string name="ponte_inquadra">Scan the QR code</string>
+    <string name="ponte_inquadra_spiegazione">On the computer open Argo › Meetings › 📱 Connect phone. Phone and computer must be on the same Wi-Fi network.</string>
+    <string name="ponte_abbino">Connecting the phone…</string>
+    <string name="ponte_abbinato">Done: the phone is connected to «%1$s».</string>
+    <string name="ponte_serve_fotocamera">The camera is needed to read the QR code.</string>
+    <string name="ponte_solo_sul_telefono">%1$d meetings are only on the phone. Connect Argo on your computer to get them there without sending them by hand.</string>
+    <string name="ponte_attendi_computer">%1$d meetings are waiting for «%2$s»: they are sent automatically when the computer is reachable.</string>
+    <string name="ponte_inviato_il">Sent to Argo on the computer</string>
 </resources>

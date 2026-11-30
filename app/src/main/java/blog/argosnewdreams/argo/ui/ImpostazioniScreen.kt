@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ImpostazioniScreen(app: ArgoApp, indietro: () -> Unit) {
+fun ImpostazioniScreen(app: ArgoApp, indietro: () -> Unit, collega: () -> Unit = {}) {
     val imp = app.impostazioni
     val lingua by imp.lingua.collectAsState()
     val modalita by imp.modalita.collectAsState()
@@ -75,6 +75,9 @@ fun ImpostazioniScreen(app: ArgoApp, indietro: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             LinguaAppRiga()
+
+            Sezione(stringResource(R.string.ponte_sezione))
+            PonteRiga(app, collega)
 
             Sezione(stringResource(R.string.lingua_predefinita))
             MotoreTrascrizione.lingueProposte.forEach { codice ->
@@ -118,6 +121,34 @@ fun ImpostazioniScreen(app: ArgoApp, indietro: () -> Unit) {
             Text("Argo's New Dreams · argosnewdreams.blog", style = MaterialTheme.typography.bodySmall, color = Argo.colori.tenue)
             Spacer(Modifier.size(24.dp))
         }
+    }
+}
+
+/** Ponte con Argo sul computer: stato, sincronizzazione, scollegamento. */
+@Composable
+private fun PonteRiga(app: ArgoApp, collega: () -> Unit) {
+    val abbinamento by app.ponte.abbinamento.collectAsState()
+    val ambito = androidx.compose.runtime.rememberCoroutineScope()
+    var esito by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var lavoro by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val abb = abbinamento
+    if (abb == null) {
+        Text(stringResource(R.string.ponte_spiegazione), style = MaterialTheme.typography.bodySmall, color = Argo.colori.tenue)
+        androidx.compose.material3.Button(onClick = collega) { Text(stringResource(R.string.ponte_collega)) }
+    } else {
+        Text(stringResource(R.string.ponte_collegato_a, abb.nome), style = MaterialTheme.typography.bodyLarge)
+        val quando = abb.ultimaSincronizzazione?.let {
+            java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(it))
+        } ?: stringResource(R.string.ponte_mai)
+        Text(stringResource(R.string.ponte_ultima, quando), style = MaterialTheme.typography.bodySmall, color = Argo.colori.tenue)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.Button(enabled = !lavoro, onClick = {
+                lavoro = true
+                ambito.launch { esito = app.sincronizzaPonte(manuale = true); lavoro = false }
+            }) { Text(stringResource(R.string.ponte_sincronizza)) }
+            androidx.compose.material3.OutlinedButton(onClick = { app.ponte.scollega(); esito = null }) { Text(stringResource(R.string.ponte_scollega)) }
+        }
+        esito?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
 }
 

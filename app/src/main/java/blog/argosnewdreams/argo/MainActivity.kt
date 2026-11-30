@@ -26,6 +26,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import blog.argosnewdreams.argo.ui.CollegaComputerScreen
 import blog.argosnewdreams.argo.ui.ElencoScreen
 import blog.argosnewdreams.argo.ui.ImpostazioniScreen
 import blog.argosnewdreams.argo.ui.LiveScreen
@@ -126,6 +127,7 @@ class MainActivity : ComponentActivity() {
                             registra = { nav.navigate("registra") { launchSingleTop = true } },
                             impostazioni = { nav.navigate("impostazioni") },
                             live = { nav.navigate("live") { launchSingleTop = true } },
+                            collega = { nav.navigate("collega") { launchSingleTop = true } },
                         )
                     }
                     composable("live") {
@@ -150,7 +152,10 @@ class MainActivity : ComponentActivity() {
                         })
                     }
                     composable("impostazioni") {
-                        ImpostazioniScreen(app, indietro = { nav.popBackStack() })
+                        ImpostazioniScreen(app, indietro = { nav.popBackStack() }, collega = { nav.navigate("collega") { launchSingleTop = true } })
+                    }
+                    composable("collega") {
+                        CollegaComputerScreen(app, indietro = { nav.popBackStack() })
                     }
                 }
             }

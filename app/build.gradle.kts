@@ -10,7 +10,7 @@ plugins {
 }
 
 // Versione come su iPhone: semver per le persone, build AAAAMMGG.HHMM (ora di Roma) nel file VERSIONE.
-val versioneMarketing = "0.4.1"
+val versioneMarketing = "0.5.0"
 val build: String = rootProject.file("VERSIONE").readText().trim()
 
 // Google Play vuole un versionCode intero e sempre crescente: minuti trascorsi dal 1/1/2026 alla build.
@@ -123,6 +123,9 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
+    // Ponte: lettura del QR di Argo sul computer, sul telefono (modello incluso, niente rete)
+    implementation("androidx.camera:camera-mlkit-vision:$camerax")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
 
     // Tutto sul dispositivo: trascrizione (Gemini Nano / modello di sistema) e OCR con modello incluso nell'app
     implementation("com.google.mlkit:genai-speech-recognition:1.0.0-alpha2")
