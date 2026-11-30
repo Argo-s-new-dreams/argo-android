@@ -11,6 +11,7 @@ Il telefono Android si collega ad Argo sul computer (Mac o Windows) come l'iPhon
 - **Argo sul computer**: in Impostazioni › «Argo sul computer» tocca «Collega» e inquadra il QR che Argo mostra con «Collega telefono…». Il collegamento è cifrato e verificato con l'impronta del certificato del computer; il segreto resta nel Keystore del telefono.
 - **Invio automatico**: quando un incontro è trascritto, o quando riapri l'elenco, Argo lo manda al computer se è raggiungibile in rete locale. Il computer viene ritrovato anche se cambia indirizzo (Bonjour/DNS-SD).
 - **Promemoria in elenco**: una striscia ti dice quanti incontri sono ancora solo sul telefono; toccala per collegare o per inviare subito.
+- **Anche con il firewall del computer chiuso**: mentre Argo è aperto sul telefono, è il computer (Argo 20261130.1331 o successivo) a cercarlo in rete e a prendere gli incontri. Se all'abbinamento il computer non risponde, il telefono resta in attesa e il collegamento lo completa il computer, con la finestra del QR aperta.
 - **Chi parla**: dopo la trascrizione il telefono divide le voci (Parlante 1, 2…), tutto sul dispositivo.
 - **Voci note**: le persone scelte su Argo sul computer (Voci › Per telefono, con il consenso) arrivano col Ponte e vengono chiamate per nome negli incontri. Le impronte restano cifrate solo sul telefono; in Impostazioni › Voci note vedi chi c'è e puoi eliminarle.
 
@@ -18,6 +19,7 @@ Il telefono Android si collega ad Argo sul computer (Mac o Windows) come l'iPhon
 - Sul computer aggiorna Argo e apri «Collega telefono…»; sul telefono Impostazioni › Argo sul computer › Collega, inquadra il QR
 - Registra un incontro breve: a trascrizione finita deve comparire sul computer
 - Spegni il Wi-Fi, registra, riaccendilo e riapri l'elenco: l'incontro parte da solo
+- Su un PC Windows aziendale (rete Pubblica o firewall chiuso): abbina con il QR e aspetta con le due finestre aperte; poi registra un incontro e tieni Argo aperto sul telefono: entro mezzo minuto compare sul computer
 - Registra una chiacchierata a due voci: nella trascrizione devono comparire Parlante 1 e Parlante 2
 - Con voci scelte sul computer: dopo la sincronizzazione, Impostazioni › Voci note le elenca e negli incontri compaiono i nomi
 

@@ -31,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,6 +77,17 @@ fun CollegaComputerScreen(app: ArgoApp, indietro: () -> Unit) {
     var riuscito by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { if (!permesso) richiesta.launch(Manifest.permission.CAMERA) }
+    // Ponte inverso: se il computer non ci raggiunge, sarà lui a completare l'abbinamento cercandoci in rete
+    val attesa by app.ponte.attesa.collectAsState()
+    val abbinamento by app.ponte.abbinamento.collectAsState()
+    var attendevo by remember { mutableStateOf(false) }
+    LaunchedEffect(abbinamento) {
+        if (attendevo && abbinamento != null) {
+            attendevo = false
+            messaggio = Testi.t(R.string.ponte_abbinato, abbinamento?.nome ?: ""); riuscito = true
+        }
+    }
+    DisposableEffect(Unit) { onDispose { if (app.ponte.abbinamento.value == null) app.ponte.annullaAttesa() } }
     LaunchedEffect(riuscito) {
         if (riuscito) {
             app.sincronizzaPonte()
@@ -95,9 +107,12 @@ fun CollegaComputerScreen(app: ArgoApp, indietro: () -> Unit) {
         messaggio = Testi.t(R.string.ponte_abbino)
         ambito.launch {
             messaggio = try {
-                val abb = app.ponte.abbina(testo, nomeTelefono)
+                val abb = app.ponte.abbina(testo, nomeTelefono, app.datiTelefono())
                 riuscito = true
                 Testi.t(R.string.ponte_abbinato, abb.nome)
+            } catch (e: blog.argosnewdreams.argo.ponte.ErrorePonte) {
+                if (e.irraggiungibile && app.ponte.iniziaAttesa(testo) != null) { attendevo = true; Testi.t(R.string.ponte_attesa_inversa) }
+                else e.message ?: e.javaClass.simpleName
             } catch (e: Exception) {
                 e.message ?: e.javaClass.simpleName
             } finally {
@@ -125,7 +140,7 @@ fun CollegaComputerScreen(app: ArgoApp, indietro: () -> Unit) {
                     .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                if (permesso && !riuscito) {
+                if (permesso && !riuscito && attesa == null) {
                     val controllore = remember { LifecycleCameraController(context) }
                     val lettore = remember {
                         BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
@@ -146,7 +161,7 @@ fun CollegaComputerScreen(app: ArgoApp, indietro: () -> Unit) {
                 } else if (!permesso) {
                     Text(stringResource(R.string.ponte_serve_fotocamera), modifier = Modifier.padding(24.dp))
                 }
-                if (lavoro) CircularProgressIndicator()
+                if (lavoro || attesa != null) CircularProgressIndicator()
             }
             messaggio?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
         }

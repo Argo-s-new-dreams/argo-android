@@ -276,4 +276,6 @@
     <string name="voci_presenti">%1$d Stimmen vom Computer: %2$s</string>
     <string name="voci_nessuna">Keine bekannten Stimmen. Sie kommen bei der nächsten Synchronisierung vom Computer, falls du sie gewählt hast.</string>
     <string name="voci_elimina">Stimmen vom Telefon löschen</string>
+    <string name="ponte_attendo_computer">%1$s nimmt keine Verbindungen vom Telefon an: Solange Argo hier offen ist, holt er die Termine selbst ab.</string>
+    <string name="ponte_attesa_inversa">Der Computer nimmt keine Verbindungen vom Telefon an (Firewall). Lass diesen Bildschirm und das QR-Fenster offen: Argo auf dem Computer sucht das Telefon im Netzwerk…</string>
 </resources>

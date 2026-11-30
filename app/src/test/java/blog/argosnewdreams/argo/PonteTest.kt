@@ -2,6 +2,7 @@ package blog.argosnewdreams.argo
 
 import blog.argosnewdreams.argo.ponte.ContenutoQR
 import blog.argosnewdreams.argo.ponte.PinningPonte
+import blog.argosnewdreams.argo.ponte.ServerTelefono
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -37,5 +38,12 @@ class PonteTest {
     @Test fun improntaComeIlComputer() {
         // SHA-256 di "abc" in base64url senza «=», come base64.urlsafe_b64encode(...).rstrip("=") in ponte.py
         assertEquals("ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0", PinningPonte.impronta("abc".toByteArray()))
+    }
+
+    @Test fun provaInversaComeIlComputer() {
+        // hmac.new(b"codice", b"impronta", hashlib.sha256).hexdigest() in ponte_inverso.py
+        assertEquals("72d95cab94e650ee28f092cfa6aaa1225b0fa8d807fb07d491424d8b7744b58e", ServerTelefono.hmacHex("codice", "impronta"))
+        // hashlib.sha256(segreto).hexdigest(): ciò che il computer conserva (ponte._hash)
+        assertEquals("5567ecdea32955e7db7b34381a0fe4c38003bfe44915795c6d67dd5c58d173e1", ServerTelefono.sha256Hex("segreto"))
     }
 }

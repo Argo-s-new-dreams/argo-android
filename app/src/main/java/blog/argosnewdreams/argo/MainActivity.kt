@@ -66,6 +66,16 @@ class MainActivity : ComponentActivity() {
         if (intent.action == AZIONE_LIVE) daScorciatoiaLive = true
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as ArgoApp).primoPiano(true)
+    }
+
+    override fun onStop() {
+        (application as ArgoApp).primoPiano(false)
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

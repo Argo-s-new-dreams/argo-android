@@ -279,4 +279,6 @@
     <string name="voci_presenti">%1$d voci dal computer: %2$s</string>
     <string name="voci_nessuna">Nessuna voce nota. Arrivano dal computer alla prossima sincronizzazione, se le hai scelte.</string>
     <string name="voci_elimina">Elimina le voci dal telefono</string>
+    <string name="ponte_attendo_computer">Il computer %1$s non accetta connessioni dal telefono: con Argo aperto qui, sarà lui a venire a prendere gli incontri.</string>
+    <string name="ponte_attesa_inversa">Il computer non accetta connessioni dal telefono (firewall). Lascia aperte questa schermata e la finestra del QR: Argo sul computer sta cercando il telefono in rete…</string>
 </resources>

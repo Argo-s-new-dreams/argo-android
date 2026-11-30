@@ -276,4 +276,6 @@
     <string name="voci_presenti">%1$d voices from the computer: %2$s</string>
     <string name="voci_nessuna">No known voices. They arrive from the computer at the next sync, if you chose them.</string>
     <string name="voci_elimina">Delete voices from the phone</string>
+    <string name="ponte_attendo_computer">%1$s does not accept connections from the phone: with Argo open here, it will come and fetch the meetings.</string>
+    <string name="ponte_attesa_inversa">The computer does not accept connections from the phone (firewall). Keep this screen and the QR window open: Argo on the computer is looking for the phone on the network…</string>
 </resources>

@@ -45,6 +45,39 @@ class ArgoApp : Application() {
     /** Ponte con Argo sul computer (rete locale, cifrato, come Argo per iPhone). */
     lateinit var ponte: Ponte
         private set
+    /** Ponte inverso: il computer viene a prendere gli incontri (vedi [ServerTelefono]). */
+    lateinit var serverTelefono: blog.argosnewdreams.argo.ponte.ServerTelefono
+        private set
+    @Volatile private var inPrimoPiano = false
+
+    /** Da MainActivity: con Argo in primo piano il telefono si lascia trovare dal computer. */
+    fun primoPiano(si: Boolean) {
+        inPrimoPiano = si
+        aggiornaServerTelefono()
+    }
+
+    fun aggiornaServerTelefono() {
+        val serve = inPrimoPiano && (ponte.abbinamento.value != null || ponte.attesaInversa() != null)
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            if (serve) serverTelefono.avvia() else serverTelefono.ferma()
+        }
+    }
+
+    /** Incontri pronti da consegnare al computer, con qualunque Ponte. */
+    private fun incontriPronti() = archivio.incontri.value.filter {
+        it.inviatoAdArgo == null && it.id !in elaborazione.fasi.value &&
+            (it.stato == StatoIncontro.TRASCRITTO || it.stato == StatoIncontro.COMPLETATO)
+    }
+
+    /** Dati del server del telefono da dare al computer all'abbinamento. */
+    fun datiTelefono(): kotlinx.serialization.json.JsonObject? = runCatching {
+        kotlinx.serialization.json.buildJsonObject {
+            put("id", kotlinx.serialization.json.JsonPrimitive(serverTelefono.id))
+            put("impronta", kotlinx.serialization.json.JsonPrimitive(serverTelefono.impronta()))
+            put("porta", kotlinx.serialization.json.JsonPrimitive(serverTelefono.porta))
+        }
+    }.getOrNull()
+
     /** Voci note scelte su Argo desktop (arrivano dal Ponte). */
     lateinit var voci: blog.argosnewdreams.argo.voci.ArchivioAnagrafe
         private set
@@ -68,10 +101,7 @@ class ArgoApp : Application() {
                 anagrafe != null -> runCatching { voci.importa(anagrafe) }
                 spento -> voci.elimina()
             }
-            val pronti = archivio.incontri.value.filter {
-                it.inviatoAdArgo == null && it.id !in elaborazione.fasi.value &&
-                    (it.stato == StatoIncontro.TRASCRITTO || it.stato == StatoIncontro.COMPLETATO)
-            }
+            val pronti = incontriPronti()
             val cartella = java.io.File(cacheDir, "ponte").apply { deleteRecursively(); mkdirs() }
             for (incontro in pronti) {
                 val zip = kotlinx.coroutines.withContext(Dispatchers.IO) {
@@ -93,7 +123,12 @@ class ArgoApp : Application() {
                 else -> null
             }
         } catch (e: ErrorePonte) {
-            return if (e.irraggiungibile && !manuale) null else e.message
+            return when {
+                e.irraggiungibile && !manuale -> null
+                // Firewall del computer chiuso: col Ponte inverso è lui a venire a prendere gli incontri
+                e.irraggiungibile && serverTelefono.attivo -> Testi.t(R.string.ponte_attendo_computer, ponte.abbinamento.value?.nome ?: "")
+                else -> e.message
+            }
         } catch (e: Exception) {
             return e.message ?: e.javaClass.simpleName
         } finally {
@@ -114,6 +149,26 @@ class ArgoApp : Application() {
         modelloLive = ModelloLive(this, ambito)
         live = SessioneLive(this, archivio, modelloLive, modelloLocale, ambito)
         ponte = Ponte(this)
+        serverTelefono = blog.argosnewdreams.argo.ponte.ServerTelefono(this, ponte, object : blog.argosnewdreams.argo.ponte.ServerTelefono.Servizi {
+            override fun pronti() = incontriPronti().map { it.id to it.titoloMostrato }
+            override fun pacchetto(id: String): java.io.File? {
+                val incontro = archivio.cerca(id) ?: return null
+                val cartella = java.io.File(cacheDir, "ponte-inverso").apply { mkdirs() }
+                return Esportatore.pacchetto(incontro, archivio.cartellaFoto(id), cartella, nomeApp)
+            }
+            override fun ricevuto(id: String) {
+                kotlinx.coroutines.runBlocking { archivio.aggiorna(id) { it.copy(inviatoAdArgo = System.currentTimeMillis()) } }
+            }
+            override fun anagrafe(dati: ByteArray?) {
+                if (dati == null) voci.elimina() else runCatching { voci.importa(dati) }
+            }
+            override fun nomeTelefono(): String =
+                android.provider.Settings.Global.getString(contentResolver, android.provider.Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }
+                    ?: "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
+            override fun versione() = BuildConfig.VERSION_NAME
+        })
+        ambito.launch { ponte.abbinamento.collect { aggiornaServerTelefono() } }
+        ambito.launch { ponte.attesa.collect { aggiornaServerTelefono(); serverTelefono.aggiornaAnnuncio() } }
         creaCanaleNotifiche()
         // Elaborazione in corso → servizio in primo piano con la fase nell'avviso; finita → via.
         ambito.launch {

@@ -20,6 +20,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -109,10 +111,17 @@ class Ponte(private val context: Context) {
 
     // ---------------------------------------------------------------- abbinamento
 
-    suspend fun abbina(testoQR: String, nomeTelefono: String): AbbinamentoPonte {
+    /**
+     * Abbinamento con il QR. [telefono] = id, impronta e porta del server del telefono (Ponte inverso): il computer
+     * li conserva per venire a prendere gli incontri se un giorno il firewall gli blocca le connessioni in entrata.
+     */
+    suspend fun abbina(testoQR: String, nomeTelefono: String, telefono: JsonObject? = null): AbbinamentoPonte {
         val qr = ContenutoQR.leggi(testoQR) ?: throw ErrorePonte(Testi.t(R.string.ponte_qr_non_valido))
         var nuovo = AbbinamentoPonte(qr.nome, qr.porta, qr.indirizzi, qr.impronta, System.currentTimeMillis(), id = qr.id)
-        val corpo = """{"codice":${Json.encodeToString(String.serializer(), qr.codice)},"nome":${Json.encodeToString(String.serializer(), nomeTelefono)}}"""
+        val corpo = buildJsonObject {
+            put("codice", qr.codice); put("nome", nomeTelefono)
+            telefono?.let { put("telefono", it) }
+        }.toString()
         val (risposta, indirizzo) = richiesta("POST", "/v1/abbina", corpo.toByteArray(), "application/json", null, nuovo, 10_000)
         val esito = Json.parseToJsonElement(risposta.decodeToString()).jsonObject
         val segreto = esito["segreto"]?.jsonPrimitive?.contentOrNull ?: throw ErrorePonte(Testi.t(R.string.ponte_risposta))
@@ -126,7 +135,40 @@ class Ponte(private val context: Context) {
     fun scollega() {
         salvaAbbinamento(null)
         Cassaforte.elimina(preferenze)
+        _attesa.value = null
     }
+
+    // ---------------------------------------------------------------- abbinamento inverso
+
+    /** QR inquadrato ma computer irraggiungibile: il telefono aspetta che sia il computer a cercarlo (5 minuti). */
+    data class AttesaInversa(val qr: ContenutoQR, val scadenza: Long) {
+        val codice get() = qr.codice
+        val impronta get() = qr.impronta
+    }
+
+    private val _attesa = MutableStateFlow<AttesaInversa?>(null)
+    val attesa: StateFlow<AttesaInversa?> = _attesa.asStateFlow()
+
+    fun attesaInversa(): AttesaInversa? = _attesa.value?.takeIf { System.currentTimeMillis() < it.scadenza }
+
+    fun iniziaAttesa(testoQR: String): AttesaInversa? {
+        val qr = ContenutoQR.leggi(testoQR) ?: return null
+        return AttesaInversa(qr, System.currentTimeMillis() + 5 * 60_000L).also { _attesa.value = it }
+    }
+
+    fun annullaAttesa() { _attesa.value = null }
+
+    /** Il computer ha dimostrato di conoscere il codice del QR: si salva l'abbinamento come quello normale. */
+    @Synchronized
+    fun completaInverso(attesa: AttesaInversa, segreto: String, nomeComputer: String?, idComputer: String?) {
+        Cassaforte.salva(preferenze, segreto)
+        salvaAbbinamento(AbbinamentoPonte(nomeComputer?.take(60) ?: attesa.qr.nome, attesa.qr.porta, attesa.qr.indirizzi,
+            attesa.qr.impronta, System.currentTimeMillis(), id = idComputer ?: attesa.qr.id))
+        _attesa.value = null
+    }
+
+    /** Ciò che il computer presenta al telefono: l'hash del segreto (sul computer resta solo quello). */
+    fun hashSegreto(): String? = Cassaforte.leggi(preferenze)?.let { ServerTelefono.sha256Hex(it) }
 
     // ---------------------------------------------------------------- servizi
 

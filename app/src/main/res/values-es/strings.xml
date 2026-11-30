@@ -276,4 +276,6 @@
     <string name="voci_presenti">%1$d voces del ordenador: %2$s</string>
     <string name="voci_nessuna">Ninguna voz conocida. Llegan del ordenador en la próxima sincronización, si las elegiste.</string>
     <string name="voci_elimina">Eliminar las voces del teléfono</string>
+    <string name="ponte_attendo_computer">%1$s no acepta conexiones del teléfono: con Argo abierto aquí, será él quien venga a recoger las reuniones.</string>
+    <string name="ponte_attesa_inversa">El ordenador no acepta conexiones del teléfono (firewall). Deja abiertas esta pantalla y la ventana del QR: Argo en el ordenador está buscando el teléfono en la red…</string>
 </resources>
