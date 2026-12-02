@@ -3,7 +3,7 @@
 Tutte le modifiche rilevanti di Argo per Android.
 Versioni: `versionName` (semver) + build `AAAAMMGG.HHMM` (ora di Roma).
 
-## [0.5.0] · build (al prossimo invio)
+## [0.5.0] · build 20261201.0316
 
 Collegamento al computer come su iPhone (Mac e Windows) e riconoscimento di chi parla.
 
@@ -47,7 +47,7 @@ Peppino ti lascia finire, non perde il filo, suggerisce le azioni, ti ricorda co
 - La traccia Rossi/Bottero: detta le quattro frasi con calma, anche con pause brevi; Peppino deve rispondere solo a fine frase e con poche parole
 - Di' «metti in coda»: se risponde «non ho trovato niente», ripeti solo l'opportunità e riprova, senza ricominciare
 
-## [0.4.0] · build (al prossimo invio)
+## [0.4.0] · build 20261130.0315
 
 Argo Live e Peppino arrivano su Android: parli con Argo a voce, tutto sul telefono, e detti a Peppino le azioni per il CRM.
 
